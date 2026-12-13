@@ -1,30 +1,417 @@
+/* ==========================================================================
+   index.css: LOONYCROCHET global foundation
+   --------------------------------------------------------------------------
+   Global only: palette variables, resets, root/body defaults, typography,
+   links, buttons, inputs, media and accessibility basics. No component or
+   page-specific rules live here.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. Design tokens
+   ========================================================================== */
 
 :root {
-  font-family: 'Segoe UI', sans-serif;
-  color: #29232d;
-  background: #fffaf5;
+  /* ---- Approved brand palette (exact values) ---- */
+  --color-mint: #D6F5D6;
+  --color-butter: #FFE9A8;
+  --color-pink: #FFD6E7;
+  --color-lavender: #DCC6FF;
+  --color-cream: #FFF9E6;
+  --color-cocoa: #78645C;
+  --color-sage: #8A9B78;
+  --color-deep-lavender: #6F587F;
+  --color-berry: #855568;
+  --color-beige: #EADCCB;
+  --color-text: #5E4B45;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* ---- Semantic aliases: use these in components, not raw palette names ---- */
+  --bg-page: var(--color-cream);
+  --bg-surface: var(--color-cream);
+  --bg-muted: var(--color-beige);
+  --text-primary: var(--color-text);
+  --text-secondary: var(--color-cocoa);
+  --link-color: var(--color-deep-lavender);
+  --link-hover-color: var(--color-berry);
+  --border-color: var(--color-beige);
+  --focus-ring-color: var(--color-deep-lavender);
+
+  /* ---- Typography ----
+     System font stacks only (no external fonts). Serif headings give the
+     nostalgic, handmade feel; a clean sans keeps body copy readable. */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+
+  /* Fluid type scale: scales smoothly between small phones and desktop */
+  --text-sm: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --text-h1: clamp(1.875rem, 1.5rem + 1.8vw, 2.75rem);
+  --text-h2: clamp(1.5rem, 1.3rem + 1vw, 2.125rem);
+  --text-h3: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --text-h4: clamp(1.125rem, 1.08rem + 0.25vw, 1.25rem);
+
+  --line-height-body: 1.6;
+  --line-height-heading: 1.2;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* ---- Shape and motion ---- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --transition-fast: 0.2s ease;
+
+  /* ---- Layout ---- */
+  --page-gutter: clamp(1rem, 4vw, 2rem);
+  --content-max-width: 1200px;
+  --tap-target-min: 44px;
+
+  /* Tells the browser this is a light-only design (native form controls,
+     scrollbars and so on follow the light palette). */
+  color-scheme: light;
 }
 
-* {
+/* ==========================================================================
+   2. Resets
+   ========================================================================== */
+
+/* Predictable sizing: padding and borders are included in element widths */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-body {
+/* Remove default margins; spacing is added deliberately where needed */
+* {
   margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
 }
+
+/* ==========================================================================
+   3. Root and body defaults
+   ========================================================================== */
+
+html {
+  /* Stop iOS from resizing text in landscape, and respect user font settings */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-size: 100%;
+  scroll-behavior: smooth;
+  /* Prevent the page from jumping when a scrollbar appears */
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;   /* accounts for mobile browser toolbars where supported */
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--line-height-body);
+
+  /* Safe-area padding so content isn't hidden behind notches in landscape */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+
+  /* Never allow sideways scrolling; `clip` avoids breaking sticky/fixed children */
+  overflow-x: clip;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* React mount point fills the page so layouts can stretch to full height */
+#root {
+  min-height: inherit;
+  isolation: isolate;
+}
+
+/* ==========================================================================
+   4. Typography
+   ========================================================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+  color: var(--text-primary);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+h1 { font-size: var(--text-h1); }
+h2 { font-size: var(--text-h2); }
+h3 { font-size: var(--text-h3); }
+h4 { font-size: var(--text-h4); }
+h5,
+h6 { font-size: var(--text-base); }
+
+p,
+li,
+dd,
+blockquote,
+figcaption {
+  overflow-wrap: break-word;   /* long words and URLs never force overflow */
+}
+
+p {
+  text-wrap: pretty;
+}
+
+small {
+  font-size: var(--text-sm);
+}
+
+strong,
+b {
+  font-weight: 700;
+}
+
+ul,
+ol {
+  padding-left: 1.25em;
+}
+
+/* Lists used for navigation or layout are typically given role="list" */
+ul[role="list"],
+ol[role="list"] {
+  list-style: none;
+  padding: 0;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+::selection {
+  background-color: var(--color-lavender);
+  color: var(--color-text);
+}
+
+/* ==========================================================================
+   5. Links
+   ========================================================================== */
+
+a {
+  color: var(--link-color);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--transition-fast);
+}
+
+/* Hover only on devices that support it; touch users are unaffected */
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--link-hover-color);
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* ==========================================================================
+   6. Buttons
+   --------------------------------------------------------------------------
+   A neutral base that inherits the site typography. Component CSS decides
+   the final look; this only removes inconsistent browser defaults.
+   ========================================================================== */
 
 button,
-input {
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"] {
   font: inherit;
+  color: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;   /* removes the double-tap zoom delay */
 }
 
-#root {
-  min-height: 100vh;
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: center;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   7. Form controls
+   ========================================================================== */
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-cocoa);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  max-width: 100%;
+  min-height: var(--tap-target-min);   /* comfortable touch size */
+  transition: border-color var(--transition-fast);
+}
+
+/* 16px minimum on small screens stops iOS Safari zooming in when a field
+   is focused. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}
+
+textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+/* Checkboxes and radios keep native sizing and take the brand accent */
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--color-deep-lavender);
+}
+
+input[type="range"] {
+  padding: 0;
+  accent-color: var(--color-deep-lavender);
+}
+
+::placeholder {
+  color: var(--color-cocoa);   /* cocoa on cream keeps placeholder text readable */
+  opacity: 0.8;
+}
+
+label {
+  font-size: var(--text-sm);
+}
+
+fieldset {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  min-width: 0;   /* fieldsets can otherwise overflow narrow screens */
+}
+
+/* ==========================================================================
+   8. Media and responsive images
+   ========================================================================== */
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Keep intrinsic proportions when only one dimension is constrained */
+img,
+video {
+  height: auto;
+}
+
+/* Browsers that support it can show alt text neatly while images load */
+img {
+  font-style: italic;
+  vertical-align: middle;
+}
+
+/* ==========================================================================
+   9. Tables
+   ========================================================================== */
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+/* ==========================================================================
+   10. Accessibility basics
+   ========================================================================== */
+
+/* Clear, consistent keyboard focus across every interactive element.
+   Deep lavender on cream passes contrast; components on dark backgrounds
+   should override --focus-ring-color locally. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+/* Mouse and touch users don't see a ring on plain clicks */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Anchor jumps (#id) shouldn't land flush against the top of the viewport */
+:target {
+  scroll-margin-top: var(--space-6);
+}
+
+/* Visually hidden but available to screen readers. Add the class to
+   elements that need an accessible-only label. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Respect users who prefer reduced motion: effectively disable animation
+   and smooth scrolling site-wide. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Honour high-contrast preferences with a stronger text colour and borders */
+@media (prefers-contrast: more) {
+  :root {
+    --border-color: var(--color-cocoa);
+    --link-color: var(--color-deep-lavender);
+  }
 }

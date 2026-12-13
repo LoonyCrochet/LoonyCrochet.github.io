@@ -1,31 +1,31 @@
 
-import { supabase } from './lib/supabase'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+
+import Navbar from './components/Navbar'
+import Products from './pages/Products'
+import About from './pages/About'
+
+function Wishlist() {
+    return <main><h1>Wishlist</h1></main>
+}
+
+function Cart() {
+    return <main><h1>Cart</h1></main>
+}
 
 function App() {
-  async function testConnection() {
-    const { data, error } = await supabase
-      .from('products')
-      .select(`
-        name,
-        price,
-        product_options (
-          option_name,
-          option_values
-        )
-      `)
+    return (
+        <BrowserRouter>
+            <Navbar />
 
-    console.log('PRODUCTS:', data)
-    console.log('ERROR:', error)
-  }
-
-  return (
-    <main>
-      <h1>LOONYCROCHET</h1>
-      <button onClick={testConnection}>
-        TEST THE DATABASE
-      </button>
-    </main>
-  )
+            <Routes>
+                <Route path="/" element={<Products />} />
+                <Route path="/wishlist" element={<Wishlist />} />
+                <Route path="/cart" element={<Cart />} />
+                <Route path="/about" element={<About />} />
+            </Routes>
+        </BrowserRouter>
+    )
 }
 
 export default App

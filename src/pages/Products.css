@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Products.css: LOONYCROCHET storefront page
+   --------------------------------------------------------------------------
+   Page shell, header and the compact product grid. The product cards are
+   styled in ProductComponents.css. Colours, spacing and type come from
+   index.css. Bottom clearance for the floating navbar is already handled in
+   Navbar.css, and index.css pads the body for side safe areas, so neither is
+   repeated here.
+
+   Sections:
+     0. Page shell and local tokens
+     1. Header (a small woven label strip)
+     2. Product section and heading
+     3. Product grid (2 columns on phones, 3 on tablets, 4 on desktop)
+   ========================================================================== */
+
+/* ==========================================================================
+   0. Page shell and local tokens
+   ========================================================================== */
+
+.products-page {
+  --pp-sage: rgb(138 155 120 / 0.65);               /* soft sage stitch */
+  --pp-linen: rgb(234 220 203 / 0.45);              /* beige weave lines */
+
+  /* Twisted two-ply yarn thread (tiles horizontally), same as About.css.
+     Inline SVGs can't read CSS variables, so this hard-codes the approved
+     pink #FFD6E7 and sage #8A9B78. */
+  --pp-thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 10'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 5Q9 10 18 5T36 5' stroke='%23FFD6E7' stroke-width='2.4'/%3E%3Cpath d='M0 5Q9 0 18 5T36 5' stroke='%238A9B78' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E");
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: min(var(--content-max-width), 70rem);   /* keeps cards compact on wide screens */
+  margin-inline: auto;
+  padding: var(--space-4) var(--page-gutter) var(--space-7);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   1. Header
+   --------------------------------------------------------------------------
+   A short strip rather than a hero: faint linen weave on cream, a hairline
+   border and a running stitch just inside it, like a shop label. The title
+   gets the same twisted-yarn underline as the About headings.
+   ========================================================================== */
+
+.products-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem 1rem;
+
+  background:
+    repeating-linear-gradient(0deg, var(--pp-linen) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, var(--pp-linen) 0 1px, transparent 1px 4px),
+    var(--bg-surface);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--radius-sm);
+}
+
+/* Running stitch just inside the border (decorative only) */
+.products-header::after {
+  content: "";
+  position: absolute;
+  inset: 0.3rem;
+  border: 1.5px dashed var(--pp-sage);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.products-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.35rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.products-title::after {
+  content: "";
+  display: block;
+  width: 4.5rem;                       /* exactly two yarn tiles */
+  height: 10px;
+  margin-top: 0.55rem;
+  background: var(--pp-thread) left center / 36px 10px repeat-x;
+}
+
+.products-subtitle {
+  max-width: 38rem;
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   2. Product section and heading
+   --------------------------------------------------------------------------
+   The heading is a <div> holding an <h2> and the count line. They share one
+   row and wrap onto two lines on narrow screens. A running stitch underneath
+   separates the heading from the grid.
+   ========================================================================== */
+
+.products-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.products-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem var(--space-3);
+  padding-bottom: 0.65rem;
+
+  background: repeating-linear-gradient(90deg, var(--pp-sage) 0 6px, transparent 6px 11px)
+              bottom / 100% 2px no-repeat;
+}
+
+.products-section-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.products-count {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   3. Product grid
+   --------------------------------------------------------------------------
+   minmax(0, 1fr) lets cards shrink inside their cells, so a long name can
+   never push the grid wider than the screen.
+   Phones: 2 columns (1 only below 300px). Tablet: 3. Desktop: 4.
+   Cards in a row share the row's height; the grid adds no extra height.
+   ========================================================================== */
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Extremely narrow screens: one column so cards stay readable */
+@media (max-width: 299px) {
+  .products-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Larger phones: a little more air between cards */
+@media (min-width: 420px) {
+  .products-grid {
+    gap: 0.75rem;
+  }
+}
+
+/* Tablets and landscape phones */
+@media (min-width: 640px) {
+  .products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .products-header {
+    padding: 1.1rem 1.5rem 1.2rem;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1000px) {
+  .products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}

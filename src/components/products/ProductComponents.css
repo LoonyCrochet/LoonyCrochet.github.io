@@ -1,0 +1,870 @@
+/* ==========================================================================
+   ProductComponents.css: LOONYCROCHET product cards, rows, actions, detail
+   --------------------------------------------------------------------------
+   Matches the About page and navbar: cream paper surfaces, cocoa text, berry
+   for prices, and sage running stitches as the handmade detail. Pastels only
+   appear as small accents. Colours, spacing, radii and type come from
+   index.css.
+
+   Sections:
+     0. Shared tokens
+     1. Shared typography (names, prices, descriptions)
+     2. Shared action buttons (.favouriteButton, .cartButton, .removeButton)
+     3. ProductSquare (.product-square)
+     4. ProductListItem (.product-list-item)
+     5. ProductDetail (.product-detail)
+     6. Hover (hover-capable devices only)
+     7. Reduced motion and contrast preferences
+
+   Inline SVG data URIs can't read CSS variables, so the yarn thread hard-codes
+   approved hex values (pink #FFD6E7, sage #8A9B78), as About.css does.
+   ========================================================================== */
+
+/* ==========================================================================
+   0. Shared tokens
+   ========================================================================== */
+
+.product-square,
+.product-list-item,
+.product-detail,
+.wishlist-actions,
+.cart-actions {
+  --pc-sage: rgb(138 155 120 / 0.65);               /* soft sage stitch */
+  --pc-ink: rgb(94 75 69 / 0.35);                   /* warm shadow, from #5E4B45 */
+  --pc-paper: 0 1px 0 var(--color-beige), 0 8px 14px -8px var(--pc-ink);
+  --pc-paper-lift: 0 1px 0 var(--color-beige), 0 16px 22px -12px var(--pc-ink);
+  --pc-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --pc-btn: 2.75rem;                                /* icon button size (44px tap target) */
+
+  /* Twisted two-ply yarn thread (tiles horizontally), same as About.css */
+  --pc-thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 10'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 5Q9 10 18 5T36 5' stroke='%23FFD6E7' stroke-width='2.4'/%3E%3Cpath d='M0 5Q9 0 18 5T36 5' stroke='%238A9B78' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   1. Shared typography
+   --------------------------------------------------------------------------
+   Names use the warm serif at regular weight. Prices use berry so they read
+   as a separate tier from the name and the cocoa description.
+   ========================================================================== */
+
+.productName,
+.product-detail-name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.productDescription,
+.product-detail-description {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Prices are <span>s in the JSX, so they are made block-level here */
+.productPrice,
+.product-detail-price {
+  display: block;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--color-berry);
+  font-variant-numeric: lining-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   2. Shared action buttons
+   --------------------------------------------------------------------------
+   The buttons only contain an icon, so they are round 44px "buttons" like
+   sewing buttons. One family, three roles:
+     .favouriteButton  pink fill, berry edge (the "love it" action)
+     .cartButton       butter fill, cocoa edge (the main action)
+     .removeButton     quiet, dashed berry edge (the "undo" action)
+   Icons are <img> files, so they are sized here but never recoloured.
+   ========================================================================== */
+
+.wishlist-actions,
+.cart-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.favouriteButton,
+.cartButton,
+.removeButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex: none;
+  width: var(--pc-btn);
+  height: var(--pc-btn);
+  min-width: var(--tap-target-min);
+  min-height: var(--tap-target-min);
+  padding: 0;
+
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: var(--text-primary);
+
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--color-cocoa);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--pc-ink);
+  cursor: pointer;
+
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s var(--pc-ease),
+    box-shadow 0.2s var(--pc-ease),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.favouriteButton {
+  background-color: var(--color-pink);
+  border-color: var(--color-berry);
+}
+
+.cartButton {
+  background-color: var(--color-butter);
+  border-color: var(--color-cocoa);
+}
+
+/* Remove: flat and dashed, so it's clearly the quieter, reversible action */
+.removeButton {
+  background-color: transparent;
+  border-style: dashed;
+  border-color: var(--color-berry);
+  color: var(--color-berry);
+  box-shadow: none;
+}
+
+/* Wishlisted state, if the component later sets aria-pressed on the heart */
+.favouriteButton[aria-pressed="true"] {
+  background-color: var(--color-lavender);
+  border-color: var(--color-deep-lavender);
+}
+
+/* Pressed feedback for touch and mouse */
+.favouriteButton:active,
+.cartButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--pc-ink);
+}
+
+.removeButton:active {
+  transform: scale(0.94);
+}
+
+/* Clear keyboard focus; spelled out so button styles can never hide it */
+.favouriteButton:focus-visible,
+.cartButton:focus-visible,
+.removeButton:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+.favouriteButton:disabled,
+.cartButton:disabled,
+.removeButton:disabled {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Icons: one fixed square, never distorted, never intercepting taps */
+.buttonIcon {
+  display: block;
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: transform 0.2s var(--pc-ease);
+}
+
+/* ==========================================================================
+   3. ProductSquare: the grid card
+   --------------------------------------------------------------------------
+   A small paper print: photo on a cream mat with a running stitch just inside
+   the edge. Layout: photo, name, description, then price on the left and the
+   two round buttons on the right. The whole card is the tap target for
+   opening ProductDetail; the buttons keep their own clicks.
+   Phones: price and buttons stack so neither gets squeezed.
+   ========================================================================== */
+
+.product-square {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pic pic"
+    "name name"
+    "desc desc"
+    "price actions";
+  grid-template-rows: auto auto 1fr auto;     /* description absorbs spare height */
+  align-items: center;
+  gap: 0.5rem 0.5rem;
+  min-width: 0;
+  padding: 0.65rem 0.65rem 0.8rem;
+
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--pc-paper);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.25s var(--pc-ease),
+    box-shadow 0.25s var(--pc-ease);
+}
+
+/* Running stitch just inside the card edge (decorative, never intercepts taps) */
+.product-square::after {
+  content: "";
+  position: absolute;
+  inset: 0.28rem;
+  border: 1.5px dashed var(--pc-sage);
+  border-radius: 4px;
+  pointer-events: none;
+  transition: border-color var(--transition-fast);
+}
+
+/* Shows when the card (or a button inside it) takes keyboard focus */
+.product-square:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 4px;
+}
+
+/* Press feedback on the card, but not while pressing one of its buttons */
+.product-square:active:not(:has(.productActions :active)) {
+  transform: scale(0.985);
+}
+
+/* Photo: square and never distorted. The beige fill shows until a real photo
+   is set, so an empty slot looks intentional. */
+.product-square > .productPicture {
+  grid-area: pic;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 4px;
+  background-color: var(--color-beige);
+
+  /* Hook for the card-to-detail transition: React can set --product-vt to a
+     unique name (for example "product-12") on the card and on the detail. */
+  view-transition-name: var(--product-vt, none);
+}
+
+.product-square > .productName {
+  grid-area: name;
+  margin-top: 0.3rem;
+  padding-inline: 0.2rem;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.product-square > .productDescription {
+  grid-area: desc;
+  align-self: start;
+  padding-inline: 0.2rem;
+  font-size: var(--text-sm);
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.product-square > .productPrice {
+  grid-area: price;
+  padding-inline: 0.2rem;
+  font-size: 1.25rem;
+}
+
+.productActions {
+  grid-area: actions;
+  position: relative;
+  z-index: 1;                                /* above the stitch, independent of the card */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  cursor: default;
+}
+
+/* Phones: price on its own line, buttons underneath, left-aligned */
+@media (max-width: 479px) {
+  .product-square {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "pic"
+      "name"
+      "desc"
+      "price"
+      "actions";
+  }
+
+  .productActions {
+    justify-content: flex-start;
+    padding-inline: 0.2rem;
+  }
+}
+
+/* ==========================================================================
+   4. ProductListItem: wishlist and cart rows
+   --------------------------------------------------------------------------
+   A flat row instead of a card, so a long list doesn't turn into a stack of
+   boxes: a small tilted print on the left, name and price in the middle,
+   actions on the right, and a running stitch under each row.
+   Narrow phones: thumbnail and details on top, actions underneath.
+   ========================================================================== */
+
+.product-list-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  grid-template-areas:
+    "pic info"
+    "actions actions";
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  min-width: 0;
+  padding: 0.9rem 0.25rem 1.05rem;
+}
+
+/* Stitched row divider */
+.product-list-item::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--pc-sage) 0 6px, transparent 6px 11px);
+  pointer-events: none;
+}
+
+/* Thumbnail: a small cream-matted print, tilted slightly, as if hand-placed */
+.product-list-item > .productPicture {
+  grid-area: pic;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  padding: 0.25rem;
+  background-color: var(--color-beige);
+  background-clip: content-box;              /* beige shows inside the mat only */
+  border: 1px solid var(--color-beige);
+  border-radius: 3px;
+  box-shadow: var(--pc-paper);
+  transform: rotate(-1.5deg);
+}
+
+.product-list-item:nth-child(even) > .productPicture {
+  transform: rotate(1.2deg);                 /* alternate so rows feel less mechanical */
+}
+
+.product-list-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.product-list-item .productName {
+  font-size: clamp(1.02rem, 0.98rem + 0.3vw, 1.2rem);
+}
+
+.product-list-item .productPrice {
+  font-size: 1.1rem;
+}
+
+.product-list-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Kept in case a wrapper is added around the buttons later */
+.product-list-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Most phones and up: one tidy line of image, details, actions */
+@media (min-width: 420px) {
+  .product-list-item {
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    grid-template-areas: "pic info actions";
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 720px) {
+  .product-list-item {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    padding-block: 1.1rem 1.25rem;
+  }
+}
+
+/* ==========================================================================
+   5. ProductDetail: the focused product view
+   --------------------------------------------------------------------------
+   Phones: a full-screen sheet with a sticky close button, the photo on a
+   stitched mat, then the product's story and large actions. Tablet/desktop:
+   a centred paper sheet over a warm scrim, photo left and details right.
+   Short landscape phones: full-screen, two columns.
+
+   It sits above the navbar (z-index 1000) so the dock never covers it, and it
+   locks background scrolling while open.
+   ========================================================================== */
+
+/* Stop the page scrolling behind the open view */
+body:has(.product-detail) {
+  overflow: hidden;
+}
+
+.product-detail {
+  --close-size: 2.75rem;
+  --pc-enter-y: 2rem;
+  --pc-enter-scale: 1;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+
+  /* Keep content clear of the home indicator and landscape notches */
+  padding: 0 env(safe-area-inset-right, 0px)
+           calc(var(--space-6) + env(safe-area-inset-bottom, 0px))
+           env(safe-area-inset-left, 0px);
+
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+
+  /* Subtle entrance: fades up into place */
+  animation: product-detail-rise 0.4s var(--pc-ease) both;
+}
+
+/* Exit hook: React can add either marker before unmounting (about 250ms) */
+.product-detail.is-closing,
+.product-detail[data-state="closing"] {
+  animation: product-detail-leave 0.25s ease-in both;
+}
+
+@keyframes product-detail-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--pc-enter-y)) scale(var(--pc-enter-scale));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes product-detail-leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(1rem) scale(var(--pc-enter-scale));
+  }
+}
+
+/* ---- Close button: a small cream button with its own stitch ---- */
+.product-detail-close {
+  position: sticky;                        /* stays reachable while scrolling on phones */
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  z-index: 3;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--close-size);
+  height: var(--close-size);
+  /* Takes no layout space, so the photo starts at the top of the sheet */
+  margin: 0.75rem 0.75rem calc(-1 * (var(--close-size) + 0.75rem)) 0;
+  padding: 0 0 0.15em;                     /* optically centres the × glyph */
+
+  font: inherit;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--text-primary);
+
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--color-cocoa);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--pc-ink);
+  cursor: pointer;
+
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s var(--pc-ease),
+    background-color var(--transition-fast);
+}
+
+.product-detail-close::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed var(--pc-sage);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.product-detail-close:active {
+  transform: scale(0.92);
+}
+
+.product-detail-close:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+/* ---- Gallery: photo on a cream mat with a running stitch (mobile first) ---- */
+.product-detail-gallery {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100% - 2.5rem, 34rem);
+  margin: calc(env(safe-area-inset-top, 0px) + 3.75rem) auto 0;
+  padding: 0.75rem;
+  background-color: var(--bg-surface);
+  box-shadow: var(--pc-paper);
+}
+
+.product-detail-gallery::after {
+  content: "";
+  position: absolute;
+  inset: 0.3rem;
+  border: 1.5px dashed var(--pc-sage);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* No filters, tints or overlays on the photograph */
+.product-detail-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 52dvh;                       /* keeps the title and actions in view on phones */
+  object-fit: cover;
+  border-radius: 2px;
+  background-color: var(--color-beige);
+  view-transition-name: var(--product-vt, none);   /* matches the card's name */
+}
+
+/* ---- Info column ---- */
+.product-detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  margin-top: var(--space-5);
+  padding-inline: var(--page-gutter);
+}
+
+.product-detail-name {
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.6rem);
+}
+
+/* Short twisted-yarn underline, as on the About headings */
+.product-detail-name::after {
+  content: "";
+  display: block;
+  width: 4.5rem;                           /* exactly two yarn tiles */
+  height: 10px;
+  margin-top: 0.75rem;
+  background: var(--pc-thread) left center / 36px 10px repeat-x;
+}
+
+.product-detail-description {
+  max-width: 34rem;
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.12rem);
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+.product-detail-price {
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+}
+
+/* ---- Prominent actions ----
+   The buttons only hold an icon, so here they widen into labelled pills. The
+   label is added with ::after, which also gives each button a proper
+   accessible name. Delete the two ::after rules below if you'd rather keep
+   them icon-only. */
+.product-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin-top: 0.5rem;
+}
+
+.product-detail-actions .favouriteButton,
+.product-detail-actions .cartButton {
+  flex: 1 1 7.5rem;
+  width: auto;
+  height: auto;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-base);
+}
+
+.product-detail-actions .buttonIcon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.product-detail-actions .favouriteButton::after {
+  content: "Wishlist";
+}
+
+.product-detail-actions .cartButton::after {
+  content: "Add to cart";
+}
+
+/* ---- Tablet and desktop: a centred paper sheet over a warm scrim ---- */
+@media (min-width: 720px) and (min-height: 481px) {
+  .product-detail {
+    --pc-enter-y: 1rem;
+    --pc-enter-scale: 0.98;
+
+    inset: 0;
+    margin: auto;
+    width: min(62rem, calc(100% - 3rem));
+    height: fit-content;
+    max-height: calc(100dvh - 3rem);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+
+    border: 1px solid var(--color-beige);
+    border-radius: var(--radius-sm);
+    /* The huge spread draws the scrim around the sheet with no extra markup */
+    box-shadow:
+      0 0 0 100vmax rgb(94 75 69 / 0.5),
+      0 24px 40px -20px var(--pc-ink);
+  }
+
+  .product-detail-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    margin: 0;
+  }
+
+  .product-detail-gallery {
+    width: 100%;
+    margin: 0;
+    transform: rotate(-0.8deg);
+    transition: transform 0.35s var(--pc-ease);
+  }
+
+  .product-detail-image {
+    max-height: 70dvh;
+  }
+
+  .product-detail-info {
+    margin-top: 0;
+    padding-inline: 0;
+    padding-top: 1rem;
+  }
+}
+
+/* ---- Short landscape phones: full-screen, two columns ---- */
+@media (min-width: 600px) and (max-height: 480px) {
+  .product-detail {
+    --pc-enter-y: 1rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: var(--space-5);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  }
+
+  .product-detail-close {
+    position: fixed;
+    top: max(0.5rem, env(safe-area-inset-top, 0px));
+    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    margin: 0;
+  }
+
+  .product-detail-gallery {
+    width: 100%;
+    margin: 0 0 0 1rem;
+  }
+
+  .product-detail-image {
+    max-height: none;
+  }
+
+  .product-detail-info {
+    margin-top: 0;
+    padding-right: 4rem;                   /* keep text clear of the close button */
+  }
+}
+
+/* ---- Very narrow phones: tighter, still comfortable ---- */
+@media (max-width: 359px) {
+  .product-square {
+    padding: 0.5rem 0.5rem 0.7rem;
+  }
+
+  .product-list-item {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.5rem 0.7rem;
+  }
+
+  .product-detail-gallery {
+    width: calc(100% - 1.5rem);
+  }
+
+  .product-detail-actions .favouriteButton,
+  .product-detail-actions .cartButton {
+    padding-inline: 0.9rem;
+  }
+}
+
+/* ==========================================================================
+   6. Hover (only on devices that truly hover; nothing depends on it)
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .product-square:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--pc-paper-lift);
+  }
+
+  .product-square:hover::after {
+    border-color: var(--color-sage);
+  }
+
+  .favouriteButton:hover,
+  .cartButton:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--pc-ink);
+  }
+
+  .removeButton:hover {
+    background-color: var(--color-beige);
+    border-style: solid;
+  }
+
+  .favouriteButton:hover .buttonIcon,
+  .cartButton:hover .buttonIcon,
+  .removeButton:hover .buttonIcon {
+    transform: scale(1.1);
+  }
+
+  .product-detail-close:hover {
+    background-color: var(--color-butter);
+    transform: scale(1.05);
+  }
+
+  .product-detail-gallery:hover {
+    transform: rotate(0deg);
+  }
+}
+
+/* ==========================================================================
+   7. Reduced motion and contrast preferences
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .product-detail,
+  .product-detail.is-closing,
+  .product-detail[data-state="closing"] {
+    animation: none;
+  }
+
+  .product-square,
+  .product-square::after,
+  .favouriteButton,
+  .cartButton,
+  .removeButton,
+  .buttonIcon,
+  .product-detail-close,
+  .product-detail-gallery {
+    transition: none;
+  }
+
+  .product-square:hover,
+  .product-square:active,
+  .favouriteButton:hover,
+  .favouriteButton:active,
+  .cartButton:hover,
+  .cartButton:active,
+  .removeButton:active,
+  .favouriteButton:hover .buttonIcon,
+  .cartButton:hover .buttonIcon,
+  .removeButton:hover .buttonIcon,
+  .product-detail-close:hover,
+  .product-detail-close:active {
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .product-square,
+  .product-list-item,
+  .product-detail,
+  .wishlist-actions,
+  .cart-actions {
+    --pc-sage: var(--color-sage);
+  }
+
+  .product-square,
+  .product-detail {
+    border-color: var(--color-cocoa);
+  }
+}

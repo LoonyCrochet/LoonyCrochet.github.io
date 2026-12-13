@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Navbar.css: LOONYCROCHET floating bottom dock
+   --------------------------------------------------------------------------
+   A cocoa pill with cream icons, fixed at the bottom centre of the viewport.
+   Uses only the approved brand colours. The "-rgb" tokens are the same hex
+   values written as channels, so they can take an alpha for translucency.
+   ========================================================================== */
+
+.navbar {
+  /* ---- Approved brand colours (only those this component needs) ---- */
+  --brand-cocoa: #78645C;
+  --brand-cocoa-rgb: 120 100 92;
+  --brand-cream: #FFF9E6;
+  --brand-cream-rgb: 255 249 230;
+  --brand-butter: #FFE9A8;            /* focus ring: high contrast on cocoa */
+  --brand-text-dark-rgb: 94 75 69;    /* #5E4B45, used for warm shadows */
+
+    /* ---- Sizing (mobile-first, slim) ---- */
+  --nav-item-size: 44px;   /* minimum comfortable tap target */
+  --nav-icon-size: 22px;
+  --nav-gap: 4px;
+  --nav-padding: 5px;
+  --nav-edge-gap: 12px;    /* minimum distance from the bottom edge */
+  --nav-side-gap: 16px;    /* minimum distance from the side edges */
+
+  /* ---- Positioning: fixed and centred without using transform ----
+     left/right: 0 with auto side margins centres a shrink-wrapped box. */
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  z-index: 1000;
+
+  /* Float above the home indicator / gesture bar on notched phones.
+     On devices with no inset, the fixed edge gap is used instead. */
+  bottom: max(var(--nav-edge-gap), calc(env(safe-area-inset-bottom, 0px) + 8px));
+
+  /* ---- Layout: evenly spaced row of four items ---- */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nav-gap);
+  padding: var(--nav-padding);
+  box-sizing: border-box;
+
+  /* Shrink-wrap the items so the dock never stretches across the screen,
+     and cap its width so it can't overflow narrow viewports (including
+     landscape side safe areas). */
+  width: fit-content;
+  max-width: calc(
+    100% - var(--nav-side-gap) * 2
+    - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+  );
+
+  /* ---- Surface: mostly opaque cocoa with a restrained blur ---- */
+  background: rgb(var(--brand-cocoa-rgb) / 0.94);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  border: 1px solid rgb(var(--brand-cream-rgb) / 0.22);  /* soft cream edge */
+  border-radius: 999px;                                  /* pill shape */
+
+  /* Warm shadow tinted with the dark brand text colour, plus a faint
+     inner highlight along the top edge for a soft, rounded feel */
+  box-shadow:
+    0 10px 24px rgb(var(--brand-text-dark-rgb) / 0.28),
+    0 2px 6px rgb(var(--brand-text-dark-rgb) / 0.18),
+    inset 0 1px 0 rgb(var(--brand-cream-rgb) / 0.14);
+
+  /* Avoid accidental selection and long-press callouts on touch devices */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Browsers without backdrop-filter get a fully solid cocoa surface so the
+   cream icons keep their contrast over any page content. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar {
+    background: var(--brand-cocoa);
+  }
+}
+
+/* ==========================================================================
+   Navigation items
+   ========================================================================== */
+
+.navbar-item {
+  /* Four equal circular tap targets with the icon centred inside */
+  flex: 0 1 var(--nav-item-size);
+  width: var(--nav-item-size);
+  height: var(--nav-item-size);
+  min-width: 44px;         /* lets items shrink slightly on tiny screens, never below 44px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  text-decoration: none;
+  background-color: transparent;
+
+  /* Cream text colour only matters if an icon fails to load and the alt
+     text shows; it keeps that fallback readable on cocoa. */
+  color: var(--brand-cream);
+
+  /* Remove the default tap flash and the double-tap zoom delay on mobile */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Icons: one fixed square box with object-fit so each SVG keeps its own
+   proportions. No filters are applied, so the SVG colours are untouched
+   (the icon files themselves should be the cream colour). */
+.navbar-item img {
+  display: block;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  object-fit: contain;
+  pointer-events: none;      /* the whole circle receives the tap */
+  -webkit-user-drag: none;
+  transition: transform 0.2s ease;
+}
+
+/* ==========================================================================
+   Interaction states
+   --------------------------------------------------------------------------
+   Hover only applies on devices that really support it (mouse/trackpad), so
+   touch screens never get a stuck hover state. Touch users get the same
+   feedback through :active and :focus-visible, so nothing depends on hover.
+
+   Note: the JSX has no selected-state hook (no aria-current or active class),
+   so no "current page" style is defined here. :active is only press feedback.
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .navbar-item:hover {
+    background-color: rgb(var(--brand-cream-rgb) / 0.14);
+  }
+
+  .navbar-item:hover img {
+    transform: translateY(-1px) scale(1.05);
+  }
+}
+
+/* Pressed feedback, for both touch and mouse */
+.navbar-item:active {
+  background-color: rgb(var(--brand-cream-rgb) / 0.22);
+  transform: scale(0.94);
+}
+
+/* Visible keyboard focus: butter-yellow ring, high contrast against cocoa */
+.navbar-item:focus-visible {
+  outline: 2px solid var(--brand-butter);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Responsive adjustments
+   ========================================================================== */
+
+/* Very narrow phones (320px-ish): tighten the dock slightly. Items stay at
+   the 44px minimum, so the dock can't overflow. */
+@media (max-width: 359px) {
+  .navbar {
+    --nav-gap: 2px;
+    --nav-padding: 4px;
+    --nav-side-gap: 12px;
+  }
+}
+
+/* Tablets and desktop: a little more room, still a slim floating dock */
+@media (min-width: 768px) {
+  .navbar {
+    --nav-item-size: 48px;
+    --nav-icon-size: 24px;
+    --nav-gap: 8px;
+    --nav-padding: 6px;
+    --nav-edge-gap: 20px;
+  }
+}
+
+/* Short landscape phones: trim the dock so it doesn't eat the viewport */
+@media (max-height: 480px) and (orientation: landscape) {
+  .navbar {
+    --nav-padding: 4px;
+    --nav-edge-gap: 8px;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-item,
+  .navbar-item img {
+    transition: none;
+  }
+
+  .navbar-item:hover img,
+  .navbar-item:active {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Keeping page content clear of the dock
+   --------------------------------------------------------------------------
+   The dock is fixed, so it would otherwise cover the bottom of the page.
+   When a .navbar exists, reserve space beneath the content, including the
+   safe area. scroll-padding stops #anchor jumps from landing under the dock.
+   ========================================================================== */
+
+body:has(.navbar) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+html {
+  scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
