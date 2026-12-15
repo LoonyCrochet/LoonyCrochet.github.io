@@ -1,0 +1,277 @@
+/* ==========================================================================
+   Wishlist.css: LOONYCROCHET wishlist page
+   --------------------------------------------------------------------------
+   Page shell, header, section heading, list of saved items and the empty,
+   loading, error and unavailable states. The rows themselves are styled by
+   ProductListItem's CSS (ProductComponents.css), so this file only lays them
+   out. Colours, spacing and type come from index.css.
+
+   Clearance for the floating navbar is already handled globally: Navbar.css
+   pads the bottom of the body (80px plus the safe-area inset), and index.css
+   pads the sides for notches. This page adds only its own bottom breathing
+   room, so neither is repeated.
+
+   Sections:
+     0. Page shell and local tokens
+     1. Header (a centred label strip)
+     2. Section heading and count
+     3. List of saved items
+     4. Messages (loading, error, unavailable)
+     5. Empty state
+     6. Larger screens
+     7. Contrast preference
+   ========================================================================== */
+
+/* ==========================================================================
+   0. Page shell and local tokens
+   ========================================================================== */
+
+.wishlist-page {
+  --wp-sage: rgb(138 155 120 / 0.65);               /* soft sage stitch */
+  --wp-linen: rgb(234 220 203 / 0.45);              /* beige weave lines */
+
+  /* Twisted two-ply yarn thread (tiles horizontally), same as About.css.
+     Inline SVGs can't read CSS variables, so this hard-codes the approved
+     pink #FFD6E7 and sage #8A9B78. */
+  --wp-thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 10'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 5Q9 10 18 5T36 5' stroke='%23FFD6E7' stroke-width='2.4'/%3E%3Cpath d='M0 5Q9 0 18 5T36 5' stroke='%238A9B78' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* A loose yarn tail with one little loop, as in About.css */
+  --wp-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 50'%3E%3Cpath d='M150 1C148 20 120 34 96 30C70 26 70 8 88 10C106 12 100 40 66 42C40 44 22 36 6 40' fill='none' stroke='%238A9B78' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: min(var(--content-max-width), 48rem);   /* rows stay readable, not stretched */
+  margin-inline: auto;
+  padding: var(--space-4) var(--page-gutter) var(--space-6);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   1. Header
+   --------------------------------------------------------------------------
+   Same shop-label strip as the Products page (faint linen weave, hairline
+   border, running stitch just inside it), but centred for a welcoming feel.
+   ========================================================================== */
+
+.wishlist-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem 1.1rem;
+  text-align: center;
+
+  background:
+    repeating-linear-gradient(0deg, var(--wp-linen) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, var(--wp-linen) 0 1px, transparent 1px 4px),
+    var(--bg-surface);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--radius-sm);
+}
+
+/* Running stitch just inside the border (decorative only) */
+.wishlist-header::after {
+  content: "";
+  position: absolute;
+  inset: 0.3rem;
+  border: 1.5px dashed var(--wp-sage);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.wishlist-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.35rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Twisted-yarn underline, centred under the title */
+.wishlist-title::after {
+  content: "";
+  display: block;
+  width: 4.5rem;                       /* exactly two yarn tiles */
+  height: 10px;
+  margin: 0.55rem auto 0;
+  background: var(--wp-thread) left center / 36px 10px repeat-x;
+}
+
+.wishlist-subtitle {
+  max-width: 30rem;
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   2. Section heading and count
+   --------------------------------------------------------------------------
+   Heading and count share one row and wrap on very narrow screens. A running
+   stitch underneath separates them from the list.
+   ========================================================================== */
+
+.wishlist-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.wishlist-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem var(--space-3);
+  padding-bottom: 0.65rem;
+
+  background: repeating-linear-gradient(90deg, var(--wp-sage) 0 6px, transparent 6px 11px)
+              bottom / 100% 2px no-repeat;
+}
+
+.wishlist-section-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.wishlist-count {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   3. List of saved items
+   --------------------------------------------------------------------------
+   A plain vertical stack. Each row draws its own stitched divider, so no
+   boxes or extra borders are added here. min-width: 0 keeps long product
+   names from pushing the list wider than the screen.
+   ========================================================================== */
+
+.wishlist-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   4. Messages (loading, error, unavailable items)
+   --------------------------------------------------------------------------
+   Quiet, centred italic notes. The error message (role="alert") gets a
+   dashed berry outline so it reads as different from the others. Berry and
+   cocoa on cream both pass contrast for small text.
+   ========================================================================== */
+
+.wishlist-message {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  text-align: center;
+  font-size: var(--text-base);
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.wishlist-message[role="alert"] {
+  font-style: normal;
+  color: var(--color-berry);
+  border: 1.5px dashed var(--color-berry);
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   5. Empty state
+   --------------------------------------------------------------------------
+   Centred, open and gentle, with no box. A small loose yarn tail sits above
+   the heading as the only decoration.
+   ========================================================================== */
+
+.wishlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: var(--space-6) var(--space-3) var(--space-5);
+  text-align: center;
+}
+
+.wishlist-empty::before {
+  content: "";
+  width: 6rem;
+  height: 2rem;
+  margin-bottom: 0.4rem;
+  background: var(--wp-tail) center / 100% 100% no-repeat;
+}
+
+.wishlist-empty h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.wishlist-empty h3::after {
+  content: "";
+  display: block;
+  width: 4.5rem;
+  height: 10px;
+  margin: 0.55rem auto 0;
+  background: var(--wp-thread) left center / 36px 10px repeat-x;
+}
+
+.wishlist-empty p {
+  max-width: 24rem;
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   6. Larger screens
+   ========================================================================== */
+
+@media (min-width: 640px) {
+  .wishlist-page {
+    gap: var(--space-6);
+    padding-top: var(--space-5);
+  }
+
+  .wishlist-header {
+    padding: 1.4rem 1.5rem 1.5rem;
+  }
+
+  .wishlist-empty {
+    padding-block: var(--space-7) var(--space-6);
+  }
+}
+
+/* ==========================================================================
+   7. Contrast preference
+   ========================================================================== */
+
+@media (prefers-contrast: more) {
+  .wishlist-page {
+    --wp-sage: var(--color-sage);
+  }
+}

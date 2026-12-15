@@ -7,13 +7,12 @@
    ========================================================================== */
 
 .navbar {
-  /* ---- Approved brand colours (only those this component needs) ---- */
-  --brand-cocoa: #78645C;
-  --brand-cocoa-rgb: 120 100 92;
+  --brand-cocoa: #49352F;
+  --brand-cocoa-rgb: 73 53 47;
   --brand-cream: #FFF9E6;
   --brand-cream-rgb: 255 249 230;
-  --brand-butter: #FFE9A8;            /* focus ring: high contrast on cocoa */
-  --brand-text-dark-rgb: 94 75 69;    /* #5E4B45, used for warm shadows */
+  --brand-butter: #FFE9A8;
+  --brand-text-dark-rgb: 48 34 30;
 
     /* ---- Sizing (mobile-first, slim) ---- */
   --nav-item-size: 44px;   /* minimum comfortable tap target */
@@ -31,9 +30,21 @@
   margin-inline: auto;
   z-index: 1000;
 
+  /* Pin to the bottom only. An explicit top: auto stops the dock ever being
+     stretched or anchored from the top, so it can't fall back into the
+     normal page flow. */
+  top: auto;
+
   /* Float above the home indicator / gesture bar on notched phones.
      On devices with no inset, the fixed edge gap is used instead. */
   bottom: max(var(--nav-edge-gap), calc(env(safe-area-inset-bottom, 0px) + 8px));
+
+  /* Give the dock its own compositing layer. On iOS Safari this stops fixed
+     elements from lagging or jumping while the address bar collapses and
+     expands during scrolling. It has no visual effect. */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  will-change: transform;
 
   /* ---- Layout: evenly spaced row of four items ---- */
   display: flex;

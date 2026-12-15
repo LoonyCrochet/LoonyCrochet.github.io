@@ -1,30 +1,73 @@
+import fullFavouriteIcon from '../../assets/icons/fullFavourite.svg'
 import favouriteIcon from '../../assets/icons/favourite.svg'
 import shoppingBagIcon from '../../assets/icons/shoppingBag.svg'
 
+import useWishlist from '../../hooks/useWishlist'
+
 import './ProductComponents.css'
 
-function ProductSquare() {
+function ProductSquare({ id, name, description, price, imageUrl, onClick }) {
+    const { toggleWishlist, isWishlisted } = useWishlist()
+
+    const isFavourite = isWishlisted(id)
+
+    function handleFavouriteClick(event) {
+        event.stopPropagation()
+        toggleWishlist(id)
+    }
+
     return (
-        <article className="product-square">
+        <article className="product-square" onClick={onClick}>
+            {imageUrl ? (
+                <img
+                    className="productPicture"
+                    src={imageUrl}
+                    alt={name}
+                />
+            ) : (
+                <div
+                    className="productPicture"
+                    role="img"
+                    aria-label={`${name} image unavailable`}
+                />
+            )}
 
-            <img className="productPicture" alt="" />
+            <h2 className="productName">{name}</h2>
 
-            <h2 className="productName"></h2>
+            <p className="productDescription">
+                {description}
+            </p>
 
-            <p className="productDescription">nil</p>
-
-            <span className="productPrice">00</span>
+            <span className="productPrice">
+                {price !== null && price !== undefined
+                    ? `₹${Number(price).toLocaleString('en-IN')}`
+                    : 'Price unavailable'}
+            </span>
 
             <div className="productActions">
-                <button className="favouriteButton" title="Add to wishlist" type="button">
-                    <img src = {favouriteIcon} className = "buttonIcon" alt = ""/>
+                <button
+                    className={`favouriteButton${isFavourite ? ' is-favourited' : ''}`}
+                    title={isFavourite ? 'Remove from wishlist' : 'Add to wishlist'}
+                    type="button"
+                    aria-pressed={isFavourite}
+                    onClick={handleFavouriteClick}
+                >
+                    <img
+                        src={isFavourite ? fullFavouriteIcon : favouriteIcon}
+                        className="buttonIcon"
+                        alt=""
+                    />
                 </button>
 
-                <button className="cartButton" title="Add to cart" type="button">
-                    <img src = {shoppingBagIcon} className = "buttonIcon" alt = ""/>
+                <button
+                    className="cartButton"
+                    title="Add to cart"
+                    type="button"
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    <img src={shoppingBagIcon} className="buttonIcon" alt="" />
                 </button>
             </div>
-
         </article>
     )
 }

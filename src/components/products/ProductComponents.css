@@ -14,7 +14,8 @@
      4. ProductListItem (.product-list-item)
      5. ProductDetail (.product-detail)
      6. Hover (hover-capable devices only)
-     7. Reduced motion and contrast preferences
+     7. Pressed and disabled states (after hover, so they win)
+     8. Reduced motion and contrast preferences
 
    Inline SVG data URIs can't read CSS variables, so the yarn thread hard-codes
    approved hex values (pink #FFD6E7, sage #8A9B78), as About.css does.
@@ -87,6 +88,7 @@
      .cartButton       butter fill, cocoa edge (the main action)
      .removeButton     quiet, dashed berry edge (the "undo" action)
    Icons are <img> files, so they are sized here but never recoloured.
+   Pressed and disabled states live in section 7.
    ========================================================================== */
 
 .wishlist-actions,
@@ -128,8 +130,11 @@
 
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+
+  /* Transform uses the springy easing, so a released button settles back with
+     a tiny overshoot (about 1px) instead of just stopping. */
   transition:
-    transform 0.2s var(--pc-ease),
+    transform 0.3s var(--ease-pop),
     box-shadow 0.2s var(--pc-ease),
     background-color var(--transition-fast),
     border-color var(--transition-fast);
@@ -160,17 +165,6 @@
   border-color: var(--color-deep-lavender);
 }
 
-/* Pressed feedback for touch and mouse */
-.favouriteButton:active,
-.cartButton:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 var(--pc-ink);
-}
-
-.removeButton:active {
-  transform: scale(0.94);
-}
-
 /* Clear keyboard focus; spelled out so button styles can never hide it */
 .favouriteButton:focus-visible,
 .cartButton:focus-visible,
@@ -179,14 +173,8 @@
   outline-offset: 3px;
 }
 
-.favouriteButton:disabled,
-.cartButton:disabled,
-.removeButton:disabled {
-  transform: none;
-  box-shadow: none;
-}
-
-/* Icons: one fixed square, never distorted, never intercepting taps */
+/* Icons: one fixed square, never distorted, never intercepting taps.
+   The springy easing here is what makes the release "pop" (see section 7). */
 .buttonIcon {
   display: block;
   flex: none;
@@ -195,7 +183,13 @@
   object-fit: contain;
   pointer-events: none;
   -webkit-user-drag: none;
-  transition: transform 0.2s var(--pc-ease);
+  transition: transform 0.4s var(--ease-pop);
+}
+
+/* Remove is the quiet action: its icon settles without any overshoot */
+.removeButton .buttonIcon {
+  transition-duration: 0.2s;
+  transition-timing-function: var(--ease-soft);
 }
 
 /* ==========================================================================
@@ -357,6 +351,7 @@
   gap: 0.6rem 0.9rem;
   min-width: 0;
   padding: 0.9rem 0.25rem 1.05rem;
+  cursor: pointer;
 }
 
 /* Stitched row divider */
@@ -554,10 +549,6 @@ body:has(.product-detail) {
   border: 1.5px dashed var(--pc-sage);
   border-radius: 50%;
   pointer-events: none;
-}
-
-.product-detail-close:active {
-  transform: scale(0.92);
 }
 
 .product-detail-close:focus-visible {
@@ -801,9 +792,13 @@ body:has(.product-detail) {
   }
 
   .favouriteButton:hover .buttonIcon,
-  .cartButton:hover .buttonIcon,
   .removeButton:hover .buttonIcon {
     transform: scale(1.1);
+  }
+
+  /* The bag tilts a few degrees, like it's being picked up */
+  .cartButton:hover .buttonIcon {
+    transform: scale(1.1) rotate(-5deg);
   }
 
   .product-detail-close:hover {
@@ -817,7 +812,76 @@ body:has(.product-detail) {
 }
 
 /* ==========================================================================
-   7. Reduced motion and contrast preferences
+   7. Pressed and disabled states
+   --------------------------------------------------------------------------
+   These come after the hover rules on purpose. A mouse pointer is hovering
+   and pressing at the same moment, and the later rule wins, so keeping them
+   last is what lets a press show on desktop (before, the hover lift
+   overrode it).
+
+   How the "pop" works with no JavaScript: pressing squashes the icon quickly
+   (0.1s, ease-out). Letting go springs it back with --ease-pop, which
+   overshoots its resting size by a few percent before settling. It plays on
+   every press of the heart, which is exactly when it toggles. The cart bag
+   does the same with a smaller squash and a slight swing, and the remove icon
+   just dips.
+   ========================================================================== */
+
+/* Button bodies: sink 2px like a real button; the quick duration keeps the
+   press feeling instant, and the release uses the springy easing from
+   section 2. */
+.favouriteButton:active,
+.cartButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--pc-ink);
+  transition-duration: 0.08s;
+}
+
+.removeButton:active {
+  transform: scale(0.94);
+  transition-duration: 0.08s;
+}
+
+.product-detail-close:active {
+  transform: scale(0.92);
+}
+
+/* Icons: squash on press, spring back on release */
+.favouriteButton:active .buttonIcon {
+  transform: scale(0.8);
+}
+
+.cartButton:active .buttonIcon {
+  transform: scale(0.88) rotate(-6deg);
+}
+
+.removeButton:active .buttonIcon {
+  transform: scale(0.88);
+}
+
+.favouriteButton:active .buttonIcon,
+.cartButton:active .buttonIcon,
+.removeButton:active .buttonIcon {
+  transition-duration: 0.1s;
+  transition-timing-function: ease-out;
+}
+
+/* Disabled buttons never move, even under a hovering pointer */
+.favouriteButton:disabled,
+.cartButton:disabled,
+.removeButton:disabled {
+  transform: none;
+  box-shadow: none;
+}
+
+.favouriteButton:disabled .buttonIcon,
+.cartButton:disabled .buttonIcon,
+.removeButton:disabled .buttonIcon {
+  transform: none;
+}
+
+/* ==========================================================================
+   8. Reduced motion and contrast preferences
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
@@ -848,6 +912,9 @@ body:has(.product-detail) {
   .favouriteButton:hover .buttonIcon,
   .cartButton:hover .buttonIcon,
   .removeButton:hover .buttonIcon,
+  .favouriteButton:active .buttonIcon,
+  .cartButton:active .buttonIcon,
+  .removeButton:active .buttonIcon,
   .product-detail-close:hover,
   .product-detail-close:active {
     transform: none;

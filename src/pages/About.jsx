@@ -106,7 +106,7 @@ function About() {
                     Leave visitors with something lovely...
                 </p>
 
-                <a href="#products" className="about-button">
+                <a href="/#products" className="about-button">
                     EXPLORE OUR PRODUCTS
                 </a>
             </section>

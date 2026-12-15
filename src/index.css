@@ -2,8 +2,8 @@
    index.css: LOONYCROCHET global foundation
    --------------------------------------------------------------------------
    Global only: palette variables, resets, root/body defaults, typography,
-   links, buttons, inputs, media and accessibility basics. No component or
-   page-specific rules live here.
+   links, buttons, inputs, media, accessibility basics and the page-enter
+   transition. No component or page-specific rules live here.
    ========================================================================== */
 
 /* ==========================================================================
@@ -68,6 +68,14 @@
   --radius-lg: 22px;
   --radius-pill: 999px;
   --transition-fast: 0.2s ease;
+
+  /* Shared easing and timing.
+     --ease-soft: quick start, gentle landing (page and hover movement).
+     --ease-pop: overshoots its target a little before settling. Used for the
+     tiny "pop" when a button is released. */
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 2.4, 0.5, 1);
+  --page-enter-duration: 0.28s;
 
   /* ---- Layout ---- */
   --page-gutter: clamp(1rem, 4vw, 2rem);
@@ -413,5 +421,40 @@ table {
   :root {
     --border-color: var(--color-cocoa);
     --link-color: var(--color-deep-lavender);
+  }
+}
+
+/* ==========================================================================
+   11. Page transitions
+   --------------------------------------------------------------------------
+   Every route renders its own <main>, and React creates a fresh one when the
+   route changes, so a plain CSS animation on <main> plays on each navigation
+   (Products, Wishlist, Cart, About). The floating navbar sits beside the
+   routes, not inside <main>, so it never moves or fades.
+
+   Only opacity and transform change, which keeps it cheap on phones.
+   fill-mode "backwards" means nothing lingers once the animation ends (a
+   leftover transform would trap position: fixed children such as the
+   product detail view).
+   ========================================================================== */
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+main {
+  animation: page-enter var(--page-enter-duration) var(--ease-soft) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
   }
 }

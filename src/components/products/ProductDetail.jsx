@@ -1,44 +1,70 @@
 
 import './ProductComponents.css'
 
+import fullFavouriteIcon from '../../assets/icons/fullFavourite.svg'
 import favouriteIcon from '../../assets/icons/favourite.svg'
 import shoppingBagIcon from '../../assets/icons/shoppingBag.svg'
 
-function ProductDetail() {
+import useWishlist from '../../hooks/useWishlist'
+
+function ProductDetail({ product, onClose }) {
+    const { toggleWishlist, isWishlisted } = useWishlist()
+
+    if (!product) return null
+
+    const isFavourite = isWishlisted(product.id)
+
     return (
         <section className="product-detail">
-
             <button
                 type="button"
                 className="product-detail-close"
                 title="Close product"
+                onClick={onClose}
             >
                 ×
             </button>
 
             <div className="product-detail-gallery">
-                <img
-                    className="product-detail-image"
-                    alt=""
-                />
+                {product.image_url ? (
+                    <img
+                        className="product-detail-image"
+                        src={product.image_url}
+                        alt={product.name}
+                    />
+                ) : (
+                    <div className="product-detail-image" />
+                )}
             </div>
 
             <div className="product-detail-info">
+                <h1 className="product-detail-name">
+                    {product.name}
+                </h1>
 
-                <h1 className="product-detail-name"></h1>
+                <p className="product-detail-description">
+                    {product.description}
+                </p>
 
-                <p className="product-detail-description"></p>
-
-                <span className="product-detail-price"></span>
+                <span className="product-detail-price">
+                    {product.price !== null && product.price !== undefined
+                        ? `₹${Number(product.price).toLocaleString('en-IN')}`
+                        : 'Price unavailable'}
+                </span>
 
                 <div className="product-detail-actions">
-
                     <button
                         type="button"
-                        className="favouriteButton"
-                        title="Add to wishlist"
+                        className={`favouriteButton${isFavourite ? ' is-favourited' : ''}`}
+                        title={isFavourite ? 'Remove from wishlist' : 'Add to wishlist'}
+                        aria-pressed={isFavourite}
+                        onClick={() => toggleWishlist(product.id)}
                     >
-                        <img src={favouriteIcon} className="buttonIcon" alt="" />
+                        <img
+                            src={isFavourite ? fullFavouriteIcon : favouriteIcon}
+                            className="buttonIcon"
+                            alt=""
+                        />
                     </button>
 
                     <button
@@ -48,11 +74,8 @@ function ProductDetail() {
                     >
                         <img src={shoppingBagIcon} className="buttonIcon" alt="" />
                     </button>
-
                 </div>
-
             </div>
-
         </section>
     )
 }
