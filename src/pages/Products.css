@@ -53,6 +53,8 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.9rem 1.1rem 1rem;
+  align-items: center;          
+  text-align: center;
 
   background:
     repeating-linear-gradient(0deg, var(--pp-linen) 0 1px, transparent 1px 4px),
@@ -90,6 +92,7 @@
   height: 10px;
   margin-top: 0.55rem;
   background: var(--pp-thread) left center / 36px 10px repeat-x;
+  margin-inline: auto;
 }
 
 .products-subtitle {

@@ -53,7 +53,17 @@ function Wishlist() {
                     ))
                     .filter(Boolean)
 
-                setProducts(orderedProducts)
+                // Convert image filenames into public Supabase Storage URLs.
+                const productsWithImages = orderedProducts.map((product) => ({
+                    ...product,
+                    image_url: product.image_url
+                        ? supabase.storage
+                            .from('product-images')
+                            .getPublicUrl(product.image_url).data.publicUrl
+                        : null
+                }))
+
+                setProducts(productsWithImages)
                 setMissingCount(wishlistIds.length - orderedProducts.length)
             } catch (err) {
                 if (isMounted) {
@@ -76,11 +86,7 @@ function Wishlist() {
     return (
         <main className="wishlist-page">
             <section className="wishlist-header">
-                <h1 className="wishlist-title">Your Little Wishlist</h1>
-
-                <p className="wishlist-subtitle">
-                    All the lovely things you've saved.
-                </p>
+                <h1 className="wishlist-title">Your Wishlist</h1>
             </section>
 
             <section className="wishlist-section">
@@ -133,7 +139,8 @@ function Wishlist() {
                     </p>
                 )}
             </section>
-                        {selectedProduct && (
+
+            {selectedProduct && (
                 <ProductDetail
                     product={selectedProduct}
                     onClose={() => setSelectedProduct(null)}

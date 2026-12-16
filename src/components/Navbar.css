@@ -1,20 +1,14 @@
 /* ==========================================================================
    Navbar.css: LOONYCROCHET floating bottom dock
    --------------------------------------------------------------------------
-   A cocoa pill with cream icons, fixed at the bottom centre of the viewport.
-   Uses only the approved brand colours. The "-rgb" tokens are the same hex
-   values written as channels, so they can take an alpha for translucency.
+   A cream pill with a fine running stitch just inside its edge, fixed at the
+   bottom centre of the viewport. All colours, easing and sizing come from the
+   variables in index.css. The current page is marked with a soft lavender
+   circle and a stitched ring.
    ========================================================================== */
 
 .navbar {
-  --brand-cocoa: #49352F;
-  --brand-cocoa-rgb: 73 53 47;
-  --brand-cream: #FFF9E6;
-  --brand-cream-rgb: 255 249 230;
-  --brand-butter: #FFE9A8;
-  --brand-text-dark-rgb: 48 34 30;
-
-    /* ---- Sizing (mobile-first, slim) ---- */
+  /* ---- Sizing (mobile-first, slim) ---- */
   --nav-item-size: 44px;   /* minimum comfortable tap target */
   --nav-icon-size: 22px;
   --nav-gap: 4px;
@@ -22,26 +16,21 @@
   --nav-edge-gap: 12px;    /* minimum distance from the bottom edge */
   --nav-side-gap: 16px;    /* minimum distance from the side edges */
 
-  /* ---- Positioning: fixed and centred without using transform ----
+  /* ---- Positioning: fixed and centred ----
      left/right: 0 with auto side margins centres a shrink-wrapped box. */
   position: fixed;
   left: 0;
   right: 0;
   margin-inline: auto;
   z-index: 1000;
-
-  /* Pin to the bottom only. An explicit top: auto stops the dock ever being
-     stretched or anchored from the top, so it can't fall back into the
-     normal page flow. */
   top: auto;
 
   /* Float above the home indicator / gesture bar on notched phones.
      On devices with no inset, the fixed edge gap is used instead. */
   bottom: max(var(--nav-edge-gap), calc(env(safe-area-inset-bottom, 0px) + 8px));
 
-  /* Give the dock its own compositing layer. On iOS Safari this stops fixed
-     elements from lagging or jumping while the address bar collapses and
-     expands during scrolling. It has no visual effect. */
+  /* Own compositing layer: stops fixed bars lagging on iOS Safari while the
+     address bar collapses. No visual effect. */
   -webkit-transform: translateZ(0);
   transform: translateZ(0);
   will-change: transform;
@@ -63,19 +52,17 @@
     - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
   );
 
-  /* ---- Surface: mostly opaque cocoa with a restrained blur ---- */
-  background: rgb(var(--brand-cocoa-rgb) / 0.94);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
-  border: 1px solid rgb(var(--brand-cream-rgb) / 0.22);  /* soft cream edge */
-  border-radius: 999px;                                  /* pill shape */
+  /* ---- Surface: mostly opaque cream paper with a light blur ---- */
+  background: rgb(255 249 230 / 0.92);                 /* --color-cream */
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--color-beige);
+  border-radius: var(--radius-pill);
 
-  /* Warm shadow tinted with the dark brand text colour, plus a faint
-     inner highlight along the top edge for a soft, rounded feel */
+  /* Soft warm shadow, tinted with the brand text colour (#5E4B45) */
   box-shadow:
-    0 10px 24px rgb(var(--brand-text-dark-rgb) / 0.28),
-    0 2px 6px rgb(var(--brand-text-dark-rgb) / 0.18),
-    inset 0 1px 0 rgb(var(--brand-cream-rgb) / 0.14);
+    0 8px 20px rgb(94 75 69 / 0.2),
+    0 2px 4px rgb(94 75 69 / 0.12);
 
   /* Avoid accidental selection and long-press callouts on touch devices */
   -webkit-user-select: none;
@@ -83,48 +70,64 @@
   -webkit-touch-callout: none;
 }
 
-/* Browsers without backdrop-filter get a fully solid cocoa surface so the
-   cream icons keep their contrast over any page content. */
+/* Browsers without backdrop-filter get a fully solid cream surface so the
+   icons keep their contrast over any page content. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .navbar {
-    background: var(--brand-cocoa);
+    background: var(--color-cream);
   }
+}
+
+/* Running stitch just inside the pill's edge: the one handmade detail.
+   It sits behind the items and never intercepts taps. */
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1.5px dashed rgb(138 155 120 / 0.65);        /* --color-sage, softened */
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* ==========================================================================
    Navigation items
+   --------------------------------------------------------------------------
+   Each item reads two custom properties, so every state (hover, current page)
+   only has to set them:
+     --item-bg    the circle behind the icon
+     --item-ring  opacity of the stitched ring (0 hidden, 1 shown)
    ========================================================================== */
 
 .navbar-item {
-  /* Four equal circular tap targets with the icon centred inside */
+  --item-bg: transparent;
+  --item-ring: 0;
+
+  position: relative;      /* paints above the navbar's stitch */
   flex: 0 1 var(--nav-item-size);
   width: var(--nav-item-size);
   height: var(--nav-item-size);
-  min-width: 44px;         /* lets items shrink slightly on tiny screens, never below 44px */
+  min-width: var(--tap-target-min);   /* may shrink slightly, never below 44px */
   display: flex;
   align-items: center;
   justify-content: center;
 
   border-radius: 50%;
   text-decoration: none;
-  background-color: transparent;
+  background-color: var(--item-bg);
 
-  /* Cream text colour only matters if an icon fails to load and the alt
-     text shows; it keeps that fallback readable on cocoa. */
-  color: var(--brand-cream);
+  /* Only matters if an icon fails to load and the alt text shows */
+  color: var(--text-primary);
 
-  /* Remove the default tap flash and the double-tap zoom delay on mobile */
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 
   transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
+    background-color var(--transition-fast),
+    transform 0.2s var(--ease-soft);
 }
 
-/* Icons: one fixed square box with object-fit so each SVG keeps its own
-   proportions. No filters are applied, so the SVG colours are untouched
-   (the icon files themselves should be the cream colour). */
+/* Icons: one fixed square so each SVG keeps its own proportions. No filters,
+   so the SVG colours are untouched. */
 .navbar-item img {
   display: block;
   width: var(--nav-icon-size);
@@ -132,23 +135,60 @@
   object-fit: contain;
   pointer-events: none;      /* the whole circle receives the tap */
   -webkit-user-drag: none;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s var(--ease-soft);
+}
+
+/* Stitched ring that appears around the current page's circle */
+.navbar-item::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed var(--color-deep-lavender);
+  border-radius: 50%;
+  opacity: var(--item-ring);
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+/* ==========================================================================
+   Current page
+   --------------------------------------------------------------------------
+   Link doesn't mark the current page, so it is worked out from the page that
+   is showing: each route renders a <main> with its own class, and the navbar
+   sits beside it. The Cart page currently has a <main> with no class at all,
+   so that is what identifies it.
+
+   If you switch Link to NavLink, React Router adds aria-current="page" and an
+   "active" class, and the second rule below picks them up with no CSS change.
+   They are separate rules so a browser without :has() still gets that one.
+   ========================================================================== */
+
+body:has(.products-page) .navbar-item[href="/"],
+body:has(.wishlist-page) .navbar-item[href="/wishlist"],
+body:has(:is(.cart-page, main:not([class]))) .navbar-item[href="/cart"],
+body:has(.about-page) .navbar-item[href="/about"] {
+  --item-bg: var(--color-lavender);
+  --item-ring: 1;
+}
+
+.navbar-item[aria-current="page"],
+.navbar-item.active {
+  --item-bg: var(--color-lavender);
+  --item-ring: 1;
 }
 
 /* ==========================================================================
    Interaction states
    --------------------------------------------------------------------------
-   Hover only applies on devices that really support it (mouse/trackpad), so
-   touch screens never get a stuck hover state. Touch users get the same
-   feedback through :active and :focus-visible, so nothing depends on hover.
-
-   Note: the JSX has no selected-state hook (no aria-current or active class),
-   so no "current page" style is defined here. :active is only press feedback.
+   Hover only applies on devices that really support it, so touch screens
+   never get a stuck hover state. Touch users get the same feedback through
+   :active and :focus-visible. The current-page rules above are more specific,
+   so hovering the current page doesn't change it.
    ========================================================================== */
 
 @media (hover: hover) and (pointer: fine) {
   .navbar-item:hover {
-    background-color: rgb(var(--brand-cream-rgb) / 0.14);
+    --item-bg: rgb(234 220 203 / 0.7);               /* --color-beige, softened */
   }
 
   .navbar-item:hover img {
@@ -158,13 +198,13 @@
 
 /* Pressed feedback, for both touch and mouse */
 .navbar-item:active {
-  background-color: rgb(var(--brand-cream-rgb) / 0.22);
+  --item-bg: var(--color-beige);
   transform: scale(0.94);
 }
 
-/* Visible keyboard focus: butter-yellow ring, high contrast against cocoa */
+/* Visible keyboard focus: deep lavender ring, strong against cream */
 .navbar-item:focus-visible {
-  outline: 2px solid var(--brand-butter);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -207,7 +247,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .navbar-item,
-  .navbar-item img {
+  .navbar-item img,
+  .navbar-item::after {
     transition: none;
   }
 

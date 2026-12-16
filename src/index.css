@@ -458,3 +458,69 @@ main {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   12. Site logo
+   --------------------------------------------------------------------------
+   Reusable classes for the LOONYCROCHET wordmark. Width is set per variant
+   and the height follows the image's own proportions, so it never stretches.
+   Use the tightly cropped logo file (the wordmark is about 2.7 times wider
+   than it is tall).
+
+     .site-logo          base: keeps proportions, never overflows its parent
+     .site-logo--hero    larger, for page headers and hero sections
+     .site-logo--corner  smaller, pinned to the top-right corner of the page
+
+   Add a meaningful alt (alt="LOONYCROCHET") where the logo is used.
+   ========================================================================== */
+
+:root {
+  --logo-corner-width: clamp(6rem, 4.5rem + 8vw, 8.5rem);
+}
+
+.site-logo {
+  display: block;
+  width: 10rem;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Hero: about 11rem on small phones, growing to 20rem on desktop */
+.site-logo--hero {
+  width: clamp(11rem, 8rem + 20vw, 20rem);
+}
+
+/* Corner: pinned to the top-right of the page. It scrolls away with the page
+   (it isn't fixed to the screen), and the offsets respect notches and
+   landscape safe areas. */
+.site-logo--corner {
+  position: absolute;
+  top: max(var(--space-3), env(safe-area-inset-top, 0px));
+  left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+  width: var(--logo-corner-width);
+}
+
+/* An absolutely positioned logo takes no space, so any <main> that contains a
+   corner logo reserves a band at the top for it. The calc matches the logo's
+   position plus its height, so page content never sits underneath it. */
+main:has(> .site-logo--corner) {
+  padding-top: calc(
+    max(var(--space-3), env(safe-area-inset-top, 0px))
+    + var(--logo-corner-width) / 2.69
+    + var(--space-3)
+  );
+  animation: none;
+}
+
+/* Page transition, moved onto the children of these pages (see below). The
+   product detail overlay is excluded so it keeps its own entrance animation. */
+main:has(> .site-logo--corner) > :not(.product-detail) {
+  animation: page-enter var(--page-enter-duration) var(--ease-soft) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main:has(> .site-logo--corner) > :not(.product-detail) {
+    animation: none;
+  }
+}

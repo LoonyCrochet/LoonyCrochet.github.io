@@ -1,15 +1,16 @@
 import './About.css'
+import logo from '../../loonycrochet.png'
 
 function About() {
     return (
         <main className="about-page" id="aboutPage">
             <section className="about-hero">
                 <div className="about-hero-content">
-                    <img className = "logo"></img>
-
-                    <h1>
-                        YOUR BIG WELCOMING HEADLINE
-                    </h1>
+                    <img
+                        src={logo}
+                        alt="LOONYCROCHET"
+                        className="site-logo site-logo--hero"
+                    />
 
                     <p className="about-description">
                         Your cosy introduction goes here...

@@ -6,6 +6,7 @@ import ProductSquare from '../components/products/ProductSquare'
 import ProductDetail from '../components/products/ProductDetail'
 
 import './Products.css'
+import logo from '../../loonycrochet.png'
 
 function Products() {
     const [products, setProducts] = useState([])
@@ -52,9 +53,11 @@ function Products() {
     return (
         <main className="products-page">
             <section className="products-header">
-                <h1 className="products-title">
-                    A Little Handmade Magic
-                </h1>
+                <img
+                    src={logo}
+                    alt="LOONYCROCHET"
+                    className="site-logo site-logo--hero"
+                />
 
                 <p className="products-subtitle">
                     Thoughtfully crocheted, stitch by stitch.
@@ -93,7 +96,11 @@ function Products() {
                                 name={product.name}
                                 description={product.description}
                                 price={product.price}
-                                imageUrl={product.image_url}
+                                imageUrl={
+                                    supabase.storage
+                                        .from('product-images')
+                                        .getPublicUrl(product.image_url).data.publicUrl
+                                }
                                 onClick={() => setSelectedProduct(product)}
                             />
 
