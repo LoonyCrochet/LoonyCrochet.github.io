@@ -204,8 +204,8 @@
 
 .about-description {
   max-width: 33rem;
-  font-size: clamp(1.02rem, 0.98rem + 0.3vw, 1.15rem);
-  line-height: 1.75;
+  font-size: 24px;
+  line-height: 1;
 }
 
 /* Photo print: a cream mat with a stitched border sitting on the mat only,
