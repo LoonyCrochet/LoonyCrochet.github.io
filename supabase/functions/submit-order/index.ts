@@ -159,6 +159,7 @@ Deno.serve(async (request) => {
             }
         }
 
+        // Validate affiliate.
         const { data: affiliate, error: affiliateError } = await supabase
             .from('people')
             .select('id')
@@ -175,6 +176,7 @@ Deno.serve(async (request) => {
             }, 400)
         }
 
+        // Validate location.
         const { data: location, error: locationError } = await supabase
             .from('locations')
             .select('id, name')
@@ -190,6 +192,7 @@ Deno.serve(async (request) => {
             }, 400)
         }
 
+        // Fetch real product information.
         const productIds = [...quantities.keys()]
 
         const { data: products, error: productsError } = await supabase
@@ -211,6 +214,7 @@ Deno.serve(async (request) => {
             }, 400)
         }
 
+        // V1 allows only one maker per order.
         const makerIds = new Set(
             products.map((product) => product.maker_id)
         )
@@ -221,6 +225,7 @@ Deno.serve(async (request) => {
             }, 400)
         }
 
+        // Calculate subtotal using database prices.
         const orderItems = products.map((product) => {
             const quantity = quantities.get(product.id)!
             const price = Number(product.price)
@@ -245,8 +250,11 @@ Deno.serve(async (request) => {
         )
 
         const subtotal = subtotalInPaise / 100
-        const normalizedCouponCode = coupon_code?.trim().toUpperCase() || null
 
+        const normalizedCouponCode =
+            coupon_code?.trim().toUpperCase() || null
+
+        // Create order and apply coupon transactionally.
         const { data: orderData, error: orderError } = await supabase
             .rpc('create_order_with_coupon', {
                 p_customer_name: customer_name.trim(),
@@ -283,6 +291,45 @@ Deno.serve(async (request) => {
 
         if (!order) {
             throw new Error('The order could not be created.')
+        }
+
+        // Send ntfy notification after successful order creation.
+        try {
+            const ntfyTopic = Deno.env.get('NTFY_TOPIC')
+            const ntfyServer = Deno.env.get('NTFY_SERVER')
+
+            if (ntfyTopic && ntfyServer) {
+                const notificationBody =
+                    `New LOONYCROCHET order #${order.order_number} received!\n` +
+                    `Total: ₹${Number(order.total_cost).toFixed(2)}`
+
+                const notificationResponse = await fetch(
+                    `${ntfyServer.replace(/\/+$/, '')}/${encodeURIComponent(ntfyTopic)}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'text/plain',
+                            'Title': 'New LOONYCROCHET Order',
+                            'Priority': 'high',
+                            'Tags': 'shopping_bags'
+                        },
+                        body: notificationBody,
+                        signal: AbortSignal.timeout(5000)
+                    }
+                )
+
+                if (!notificationResponse.ok) {
+                    console.error(
+                        'ntfy notification failed:',
+                        notificationResponse.status
+                    )
+                }
+            }
+        } catch (notificationError) {
+            console.error(
+                'Could not send ntfy notification:',
+                notificationError
+            )
         }
 
         return respond({
