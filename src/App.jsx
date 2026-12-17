@@ -4,11 +4,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Products from './pages/Products'
 import Wishlist from './pages/Wishlist'
+import Cart from './pages/Cart'
 import About from './pages/About'
-
-function Cart() {
-    return <main><h1>Cart</h1></main>
-}
 
 function App() {
     return (

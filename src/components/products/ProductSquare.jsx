@@ -3,11 +3,13 @@ import favouriteIcon from '../../assets/icons/favourite.svg'
 import shoppingBagIcon from '../../assets/icons/shoppingBag.svg'
 
 import useWishlist from '../../hooks/useWishlist'
+import useCart from '../../hooks/useCart'
 
 import './ProductComponents.css'
 
 function ProductSquare({ id, name, description, price, imageUrl, onClick }) {
     const { toggleWishlist, isWishlisted } = useWishlist()
+    const { addToCart } = useCart()
 
     const isFavourite = isWishlisted(id)
 
@@ -63,7 +65,10 @@ function ProductSquare({ id, name, description, price, imageUrl, onClick }) {
                     className="cartButton"
                     title="Add to cart"
                     type="button"
-                    onClick={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                        event.stopPropagation()
+                        addToCart(id)
+                    }}
                 >
                     <img src={shoppingBagIcon} className="buttonIcon" alt="" />
                 </button>

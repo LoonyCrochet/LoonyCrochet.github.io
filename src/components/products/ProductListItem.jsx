@@ -3,7 +3,12 @@ import WishlistActions from './WishlistActions'
 
 import './ProductComponents.css'
 
-function ProductListItem({ product, onRemove, onClick }) {
+function ProductListItem({
+    product,
+    onRemove,
+    onClick,
+    onAddToCart
+}) {
     if (!product) return null
 
     return (
@@ -47,7 +52,10 @@ function ProductListItem({ product, onRemove, onClick }) {
             </div>
 
             <div className="product-list-actions">
-                <WishlistActions onRemove={onRemove} />
+                <WishlistActions
+                    onRemove={onRemove}
+                    onAddToCart={onAddToCart}
+                />
             </div>
         </article>
     )

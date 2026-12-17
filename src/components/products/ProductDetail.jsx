@@ -6,9 +6,11 @@ import favouriteIcon from '../../assets/icons/favourite.svg'
 import shoppingBagIcon from '../../assets/icons/shoppingBag.svg'
 
 import useWishlist from '../../hooks/useWishlist'
+import useCart from '../../hooks/useCart'
 
 function ProductDetail({ product, onClose }) {
     const { toggleWishlist, isWishlisted } = useWishlist()
+    const { addToCart } = useCart()
 
     if (!product) return null
 
@@ -79,6 +81,7 @@ function ProductDetail({ product, onClose }) {
                         type="button"
                         className="cartButton"
                         title="Add to cart"
+                        onClick={() => addToCart(product.id)}
                     >
                         <img src={shoppingBagIcon} className="buttonIcon" alt="" />
                     </button>

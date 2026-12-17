@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { supabase } from '../lib/supabase'
 import useWishlist from '../hooks/useWishlist'
+import useCart from '../hooks/useCart'
 import ProductListItem from '../components/products/ProductListItem'
 import ProductDetail from '../components/products/ProductDetail'
 
@@ -11,6 +12,7 @@ import './Wishlist.css'
 function Wishlist() {
     const [selectedProduct, setSelectedProduct] = useState(null)
     const { wishlistIds, removeFromWishlist } = useWishlist()
+    const { addToCart } = useCart()
 
     const [products, setProducts] = useState([])
     const [isLoading, setIsLoading] = useState(true)
@@ -128,6 +130,7 @@ function Wishlist() {
                                 product={product}
                                 onRemove={() => removeFromWishlist(product.id)}
                                 onClick={() => setSelectedProduct(product)}
+                                onAddToCart={() => addToCart(product.id)}
                             />
                         ))}
                     </div>

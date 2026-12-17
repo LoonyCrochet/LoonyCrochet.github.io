@@ -1,65 +1,92 @@
 
-const wishlistCookieName = 'loonycrochet_wishlist'
-const cookieDuration = 30 * 24 * 60 * 60
+const wishlistStorageKey = 'loonycrochet_wishlist'
 
 export function getWishlistIds() {
-    if (typeof document === 'undefined') return []
-
-    const cookie = document.cookie
-        .split('; ')
-        .find((item) => item.startsWith(`${wishlistCookieName}=`))
-
-    if (!cookie) return []
+    if (typeof window === 'undefined') return []
 
     try {
-        const value = cookie.substring(wishlistCookieName.length + 1)
-        const ids = JSON.parse(decodeURIComponent(value))
+        const savedItems = localStorage.getItem(wishlistStorageKey)
 
-        return Array.isArray(ids)
-            ? [...new Set(ids.map(String))]
+        if (savedItems !== null) {
+            const items = JSON.parse(savedItems)
+
+            return Array.isArray(items)
+                ? [...new Set(
+                    items
+                        .filter((id) => id != null && String(id).trim())
+                        .map(String)
+                )]
+                : []
+        }
+
+        // Migrate the old cookie if one exists
+        const oldCookie = document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith(`${wishlistStorageKey}=`))
+
+        if (!oldCookie) return []
+
+        const items = JSON.parse(
+            decodeURIComponent(oldCookie.split('=').slice(1).join('='))
+        )
+
+        const validItems = Array.isArray(items)
+            ? [...new Set(
+                items
+                    .filter((id) => id != null && String(id).trim())
+                    .map(String)
+            )]
             : []
+
+        localStorage.setItem(
+            wishlistStorageKey,
+            JSON.stringify(validItems)
+        )
+
+        document.cookie = `${wishlistStorageKey}=; Max-Age=0; Path=/`
+
+        return validItems
     } catch {
         return []
     }
 }
 
 export function saveWishlistIds(ids) {
-    if (typeof document === 'undefined') return
+    if (typeof window === 'undefined') return
 
-    const uniqueIds = [...new Set(ids.map(String))]
-    const value = encodeURIComponent(JSON.stringify(uniqueIds))
+    const validIds = [...new Set(
+        ids
+            .filter((id) => id != null && String(id).trim())
+            .map(String)
+    )]
 
-    let cookie = `${wishlistCookieName}=${value}; Max-Age=${cookieDuration}; Path=/; SameSite=Lax`
-
-    if (window.location.protocol === 'https:') {
-        cookie += '; Secure'
-    }
-
-    document.cookie = cookie
+    localStorage.setItem(
+        wishlistStorageKey,
+        JSON.stringify(validIds)
+    )
 
     window.dispatchEvent(new Event('wishlistUpdated'))
 }
 
 export function toggleWishlistId(id) {
-    const ids = getWishlistIds()
+    if (id == null || !String(id).trim()) return
+
     const productId = String(id)
+    const items = getWishlistIds()
 
-    const updatedIds = ids.includes(productId)
-        ? ids.filter((item) => item !== productId)
-        : [...ids, productId]
+    const updatedItems = items.includes(productId)
+        ? items.filter((item) => item !== productId)
+        : [...items, productId]
 
-    saveWishlistIds(updatedIds)
+    saveWishlistIds(updatedItems)
 
-    return updatedIds
+    return updatedItems
 }
 
 export function removeWishlistId(id) {
     const productId = String(id)
-    const updatedIds = getWishlistIds().filter(
-        (item) => item !== productId
+
+    saveWishlistIds(
+        getWishlistIds().filter((item) => item !== productId)
     )
-
-    saveWishlistIds(updatedIds)
-
-    return updatedIds
 }
