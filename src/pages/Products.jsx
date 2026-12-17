@@ -115,6 +115,11 @@ function Products() {
                     onClose={() => setSelectedProduct(null)}
                 />
             )}
+            <div style = {{textAlign: 'center'}}>
+            <h3 style={{ fontWeight: '250', fontSize: '12px'}}>
+                <b>Disclaimer:</b> Product images may differ slightly from the actual crochet you receive. Don't worry though, it's still gonna be peak!
+            </h3>
+            </div>
         </main>
     )
 }

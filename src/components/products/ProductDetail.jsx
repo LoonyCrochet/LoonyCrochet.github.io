@@ -1,4 +1,4 @@
-
+import { supabase } from '../../lib/supabase'
 import './ProductComponents.css'
 
 import fullFavouriteIcon from '../../assets/icons/fullFavourite.svg'
@@ -14,6 +14,14 @@ function ProductDetail({ product, onClose }) {
 
     const isFavourite = isWishlisted(product.id)
 
+    const imageUrl = product.image_url
+    ? product.image_url.startsWith('http')
+        ? product.image_url
+        : supabase.storage
+            .from('product-images')
+            .getPublicUrl(product.image_url).data.publicUrl
+    : null
+
     return (
         <section className="product-detail">
             <button
@@ -26,10 +34,10 @@ function ProductDetail({ product, onClose }) {
             </button>
 
             <div className="product-detail-gallery">
-                {product.image_url ? (
+                {imageUrl ? (
                     <img
                         className="product-detail-image"
-                        src={product.image_url}
+                        src={imageUrl}
                         alt={product.name}
                     />
                 ) : (

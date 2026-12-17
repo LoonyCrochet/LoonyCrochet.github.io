@@ -66,6 +66,6 @@ The website is built using:
 
 Thanks for stopping by!
 
-Now, go explore some crochet. ♡
+Now, go explore some crochet pls. ♡
 
 **Website:** loonycrochet.github.io/
