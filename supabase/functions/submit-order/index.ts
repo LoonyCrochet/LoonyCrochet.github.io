@@ -335,8 +335,8 @@ Deno.serve(async (request) => {
             total: order.total_cost
         })
 
-        // Send Telegram notification after the order has been saved.
-        // Notification failures must never turn a successful order into a failed checkout.
+        // Send a detailed Telegram notification after the order has been saved.
+        // Telegram failures must never turn a successful order into a failed checkout.
         try {
             const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')?.trim()
             const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')?.trim()
@@ -349,63 +349,153 @@ Deno.serve(async (request) => {
             if (!telegramBotToken || !telegramChatId) {
                 console.error('[telegram] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID secret. Notification skipped.')
             } else {
-                const notificationText =
-                    `🧶 New LOONYCROCHET order #${order.order_number} received!\n` +
-                    `Total: ₹${Number(order.total_cost).toFixed(2)}`
+                const formatMoney = (value: unknown) =>
+                    `₹${Number(value ?? 0).toFixed(2)}`
 
-                console.log('[telegram] Sending order notification:', {
-                    orderNumber: order.order_number
-                })
-
-                const telegramResponse = await fetch(
-                    `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            chat_id: telegramChatId,
-                            text: notificationText,
-                            disable_web_page_preview: true
-                        }),
-                        signal: AbortSignal.timeout(8000)
-                    }
-                )
-
-                const telegramResponseText = await telegramResponse.text()
-
-                let telegramResult: {
-                    ok?: boolean
-                    description?: string
-                    result?: {
-                        message_id?: number
-                    }
-                } = {}
-
-                try {
-                    telegramResult = JSON.parse(telegramResponseText)
-                } catch {
-                    console.error('[telegram] Response was not valid JSON:', {
-                        httpStatus: telegramResponse.status,
-                        responsePreview: telegramResponseText.slice(0, 300)
-                    })
+                const cleanText = (value: unknown, fallback = 'Not provided') => {
+                    if (value == null || String(value).trim() === '') return fallback
+                    return String(value).replace(/\r\n/g, '\n').trim()
                 }
 
-                if (!telegramResponse.ok || telegramResult.ok !== true) {
-                    console.error('[telegram] Notification failed:', {
-                        httpStatus: telegramResponse.status,
-                        telegramDescription: telegramResult.description || 'No error description returned.'
-                    })
-                } else {
-                    console.log('[telegram] Notification sent successfully:', {
+                const orderSubtotal = Number(order.subtotal ?? subtotal)
+                const orderDiscount = Number(order.discount ?? 0)
+                const orderTotal = Number(order.total_cost ?? 0)
+                const orderCouponCode = order.coupon_code || normalizedCouponCode
+
+                const itemLines = orderItems.map((item) => {
+                    const lineTotal = item.price * item.quantity
+                    return `• ${item.name}\n  ${item.quantity} × ${formatMoney(item.price)} = ${formatMoney(lineTotal)}`
+                })
+
+                const orderHeader = [
+                    `🧶 NEW LOONYCROCHET ORDER #${order.order_number}`,
+                    '',
+                    '👤 CUSTOMER DETAILS',
+                    `Name: ${cleanText(customer_name)}`,
+                    `Phone: ${cleanText(customer_phone)}`,
+                    `Email: ${cleanText(customer_email)}`,
+                    '',
+                    '📍 ORDER DETAILS',
+                    `Pickup location: ${cleanText(location.name)}`,
+                    `Affiliate code: ${cleanText(affiliate_code)}`,
+                    `Order ID: ${cleanText(order.id)}`,
+                    `Received: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} (IST)`,
+                    '',
+                    '🛍️ ITEMS'
+                ].join('\n')
+
+                const orderSummary = [
+                    '',
+                    '💰 PAYMENT SUMMARY',
+                    `Subtotal: ${formatMoney(orderSubtotal)}`,
+                    `Discount: ${formatMoney(orderDiscount)}`,
+                    `Coupon: ${cleanText(orderCouponCode, 'None')}`,
+                    `TOTAL: ${formatMoney(orderTotal)}`,
+                    '',
+                    '📝 CUSTOMER NOTES',
+                    cleanText(customer_notes, 'No notes added.')
+                ].join('\n')
+
+                // Telegram limits each message to 4096 characters. Split long item lists
+                // into additional messages rather than silently dropping order details.
+                const messageLimit = 1800
+                const itemSections: string[] = []
+                let currentItemSection = ''
+
+                for (const itemLine of itemLines) {
+                    const candidate = currentItemSection
+                        ? `${currentItemSection}\n\n${itemLine}`
+                        : itemLine
+
+                    if (candidate.length > messageLimit && currentItemSection) {
+                        itemSections.push(currentItemSection)
+                        currentItemSection = itemLine
+                    } else {
+                        currentItemSection = candidate
+                    }
+                }
+
+                if (currentItemSection) itemSections.push(currentItemSection)
+                if (itemSections.length === 0) itemSections.push('No items found.')
+
+                const messages = itemSections.map((section, index) => {
+                    const heading = itemSections.length > 1
+                        ? ` (Items ${index + 1}/${itemSections.length})`
+                        : ''
+                    const prefix = index === 0
+                        ? orderHeader.replace('🛍️ ITEMS', `🛍️ ITEMS${heading}`)
+                        : `🧶 ORDER #${order.order_number}${heading}`
+                    const suffix = index === itemSections.length - 1
+                        ? orderSummary
+                        : ''
+                    return `${prefix}\n${section}${suffix}`
+                })
+
+                console.log('[telegram] Sending detailed order notification:', {
+                    orderNumber: order.order_number,
+                    itemCount: orderItems.length,
+                    messageCount: messages.length,
+                    includesCustomerEmail: Boolean(customer_email),
+                    includesCustomerNotes: Boolean(customer_notes),
+                    includesCoupon: Boolean(orderCouponCode)
+                })
+
+                for (let index = 0; index < messages.length; index++) {
+                    const telegramResponse = await fetch(
+                        `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                chat_id: telegramChatId,
+                                text: messages[index],
+                                disable_web_page_preview: true
+                            }),
+                            signal: AbortSignal.timeout(8000)
+                        }
+                    )
+
+                    const telegramResponseText = await telegramResponse.text()
+
+                    let telegramResult: {
+                        ok?: boolean
+                        description?: string
+                        result?: { message_id?: number }
+                    } = {}
+
+                    try {
+                        telegramResult = JSON.parse(telegramResponseText)
+                    } catch {
+                        console.error('[telegram] Response was not valid JSON:', {
+                            messagePart: index + 1,
+                            httpStatus: telegramResponse.status,
+                            responsePreview: telegramResponseText.slice(0, 300)
+                        })
+                    }
+
+                    if (!telegramResponse.ok || telegramResult.ok !== true) {
+                        console.error('[telegram] Notification message failed:', {
+                            orderNumber: order.order_number,
+                            messagePart: index + 1,
+                            messageCount: messages.length,
+                            httpStatus: telegramResponse.status,
+                            telegramDescription: telegramResult.description || 'No error description returned.'
+                        })
+                        break
+                    }
+
+                    console.log('[telegram] Notification message sent:', {
                         orderNumber: order.order_number,
+                        messagePart: index + 1,
+                        messageCount: messages.length,
                         messageId: telegramResult.result?.message_id ?? null
                     })
                 }
             }
         } catch (notificationError) {
-            console.error('[telegram] Could not send notification. Order remains successful:',
+            console.error('[telegram] Could not send detailed notification. Order remains successful:',
                 notificationError instanceof Error
                     ? notificationError.message
                     : String(notificationError)
