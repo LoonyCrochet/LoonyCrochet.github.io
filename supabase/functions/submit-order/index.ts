@@ -1,4 +1,3 @@
-
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -8,7 +7,7 @@ const corsHeaders = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS'
 }
 
-function respond(body: object, status = 200) {
+function respond(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), {
         status,
         headers: {
@@ -22,11 +21,14 @@ const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 Deno.serve(async (request) => {
+    console.log('[submit-order] Request received:', request.method)
+
     if (request.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
 
     if (request.method !== 'POST') {
+        console.warn('[submit-order] Rejected non-POST request.')
         return respond({ error: 'Method not allowed.' }, 405)
     }
 
@@ -35,6 +37,7 @@ Deno.serve(async (request) => {
         const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
         if (!supabaseUrl || !serviceRoleKey) {
+            console.error('[submit-order] Supabase server configuration is missing.')
             throw new Error('Server configuration is missing.')
         }
 
@@ -62,6 +65,11 @@ Deno.serve(async (request) => {
             items
         } = body
 
+        console.log('[submit-order] Payload received:', {
+            itemCount: Array.isArray(items) ? items.length : 0,
+            couponProvided: Boolean(coupon_code)
+        })
+
         if (
             typeof customer_name !== 'string' ||
             !customer_name.trim() ||
@@ -75,6 +83,7 @@ Deno.serve(async (request) => {
             typeof location_id !== 'string' ||
             !uuidPattern.test(location_id)
         ) {
+            console.warn('[submit-order] Required customer or checkout details are invalid.')
             return respond({
                 error: 'Please complete all required details.'
             }, 400)
@@ -87,6 +96,7 @@ Deno.serve(async (request) => {
                 customer_email.length > 254
             )
         ) {
+            console.warn('[submit-order] Email validation failed.')
             return respond({ error: 'Invalid email.' }, 400)
         }
 
@@ -97,6 +107,7 @@ Deno.serve(async (request) => {
                 customer_notes.length > 1000
             )
         ) {
+            console.warn('[submit-order] Customer notes validation failed.')
             return respond({ error: 'Invalid order notes.' }, 400)
         }
 
@@ -107,6 +118,7 @@ Deno.serve(async (request) => {
                 coupon_code.length > 50
             )
         ) {
+            console.warn('[submit-order] Coupon code validation failed.')
             return respond({ error: 'Invalid coupon code.' }, 400)
         }
 
@@ -115,6 +127,7 @@ Deno.serve(async (request) => {
             items.length === 0 ||
             items.length > 50
         ) {
+            console.warn('[submit-order] Basket validation failed.')
             return respond({
                 error: 'Your basket is empty or invalid.'
             }, 400)
@@ -128,6 +141,7 @@ Deno.serve(async (request) => {
                 typeof item.id !== 'string' ||
                 !uuidPattern.test(item.id)
             ) {
+                console.warn('[submit-order] Invalid product ID in basket.')
                 return respond({
                     error: 'Invalid product in basket.'
                 }, 400)
@@ -140,6 +154,7 @@ Deno.serve(async (request) => {
                 quantity < 1 ||
                 quantity > 99
             ) {
+                console.warn('[submit-order] Invalid product quantity.')
                 return respond({
                     error: 'Invalid product quantity.'
                 }, 400)
@@ -153,6 +168,7 @@ Deno.serve(async (request) => {
 
         for (const quantity of quantities.values()) {
             if (quantity > 99) {
+                console.warn('[submit-order] Combined product quantity exceeds the limit.')
                 return respond({
                     error: 'Product quantity is too high.'
                 }, 400)
@@ -168,13 +184,19 @@ Deno.serve(async (request) => {
             .eq('is_active', true)
             .maybeSingle()
 
-        if (affiliateError) throw affiliateError
+        if (affiliateError) {
+            console.error('[submit-order] Affiliate lookup failed:', affiliateError)
+            throw affiliateError
+        }
 
         if (!affiliate) {
+            console.warn('[submit-order] Affiliate code was not found or is inactive.')
             return respond({
                 error: 'Invalid or inactive affiliate code.'
             }, 400)
         }
+
+        console.log('[submit-order] Affiliate validated.')
 
         // Validate location.
         const { data: location, error: locationError } = await supabase
@@ -184,13 +206,19 @@ Deno.serve(async (request) => {
             .eq('is_active', true)
             .maybeSingle()
 
-        if (locationError) throw locationError
+        if (locationError) {
+            console.error('[submit-order] Location lookup failed:', locationError)
+            throw locationError
+        }
 
         if (!location) {
+            console.warn('[submit-order] Location was not found or is inactive.')
             return respond({
                 error: 'This location is no longer available.'
             }, 400)
         }
+
+        console.log('[submit-order] Location validated:', location.name)
 
         // Fetch real product information.
         const productIds = [...quantities.keys()]
@@ -200,15 +228,20 @@ Deno.serve(async (request) => {
             .select('id, name, price, image_url, maker_id, is_available')
             .in('id', productIds)
 
-        if (productsError) throw productsError
+        if (productsError) {
+            console.error('[submit-order] Product lookup failed:', productsError)
+            throw productsError
+        }
 
         if (!products || products.length !== productIds.length) {
+            console.warn('[submit-order] One or more products no longer exist.')
             return respond({
                 error: 'One or more products no longer exist.'
             }, 400)
         }
 
         if (products.some((product) => !product.is_available)) {
+            console.warn('[submit-order] At least one product is unavailable.')
             return respond({
                 error: 'One or more products are unavailable.'
             }, 400)
@@ -220,6 +253,7 @@ Deno.serve(async (request) => {
         )
 
         if (makerIds.size !== 1 || makerIds.has(null)) {
+            console.warn('[submit-order] Basket contains products from multiple makers.')
             return respond({
                 error: 'All products in an order must belong to the same maker.'
             }, 400)
@@ -254,6 +288,8 @@ Deno.serve(async (request) => {
         const normalizedCouponCode =
             coupon_code?.trim().toUpperCase() || null
 
+        console.log('[submit-order] Validated basket. Creating order transaction...')
+
         // Create order and apply coupon transactionally.
         const { data: orderData, error: orderError } = await supabase
             .rpc('create_order_with_coupon', {
@@ -271,7 +307,7 @@ Deno.serve(async (request) => {
             })
 
         if (orderError) {
-            console.error('Order transaction error:', orderError)
+            console.error('[submit-order] Order transaction failed:', orderError)
 
             const message = orderError.message || ''
 
@@ -290,45 +326,89 @@ Deno.serve(async (request) => {
             : orderData
 
         if (!order) {
+            console.error('[submit-order] Order transaction returned no order data.')
             throw new Error('The order could not be created.')
         }
 
-        // Send ntfy notification after successful order creation.
-        try {
-            const ntfyTopic = Deno.env.get('NTFY_TOPIC')
-            const ntfyServer = Deno.env.get('NTFY_SERVER')
+        console.log('[submit-order] Order created successfully:', {
+            orderNumber: order.order_number,
+            total: order.total_cost
+        })
 
-            if (ntfyTopic && ntfyServer) {
-                const notificationBody =
-                    `New LOONYCROCHET order #${order.order_number} received!\n` +
+        // Send Telegram notification after the order has been saved.
+        // Notification failures must never turn a successful order into a failed checkout.
+        try {
+            const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')?.trim()
+            const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')?.trim()
+
+            console.log('[telegram] Configuration check:', {
+                botTokenConfigured: Boolean(telegramBotToken),
+                chatIdConfigured: Boolean(telegramChatId)
+            })
+
+            if (!telegramBotToken || !telegramChatId) {
+                console.error('[telegram] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID secret. Notification skipped.')
+            } else {
+                const notificationText =
+                    `🧶 New LOONYCROCHET order #${order.order_number} received!\n` +
                     `Total: ₹${Number(order.total_cost).toFixed(2)}`
 
-                const notificationResponse = await fetch(
-                    `${ntfyServer.replace(/\/+$/, '')}/${encodeURIComponent(ntfyTopic)}`,
+                console.log('[telegram] Sending order notification:', {
+                    orderNumber: order.order_number
+                })
+
+                const telegramResponse = await fetch(
+                    `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
                     {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'text/plain',
-                            'Title': 'New LOONYCROCHET Order',
-                            'Priority': 'high',
-                            'Tags': 'shopping_bags'
+                            'Content-Type': 'application/json'
                         },
-                        body: notificationBody,
-                        signal: AbortSignal.timeout(5000)
+                        body: JSON.stringify({
+                            chat_id: telegramChatId,
+                            text: notificationText,
+                            disable_web_page_preview: true
+                        }),
+                        signal: AbortSignal.timeout(8000)
                     }
                 )
 
-                if (!notificationResponse.ok) {
-                    console.error(
-                        'ntfy notification failed:',
-                        notificationResponse.status
-                    )
+                const telegramResponseText = await telegramResponse.text()
+
+                let telegramResult: {
+                    ok?: boolean
+                    description?: string
+                    result?: {
+                        message_id?: number
+                    }
+                } = {}
+
+                try {
+                    telegramResult = JSON.parse(telegramResponseText)
+                } catch {
+                    console.error('[telegram] Response was not valid JSON:', {
+                        httpStatus: telegramResponse.status,
+                        responsePreview: telegramResponseText.slice(0, 300)
+                    })
+                }
+
+                if (!telegramResponse.ok || telegramResult.ok !== true) {
+                    console.error('[telegram] Notification failed:', {
+                        httpStatus: telegramResponse.status,
+                        telegramDescription: telegramResult.description || 'No error description returned.'
+                    })
+                } else {
+                    console.log('[telegram] Notification sent successfully:', {
+                        orderNumber: order.order_number,
+                        messageId: telegramResult.result?.message_id ?? null
+                    })
                 }
             }
         } catch (notificationError) {
-            console.error(
-                'Could not send ntfy notification:',
-                notificationError
+            console.error('[telegram] Could not send notification. Order remains successful:',
+                notificationError instanceof Error
+                    ? notificationError.message
+                    : String(notificationError)
             )
         }
 
@@ -346,7 +426,9 @@ Deno.serve(async (request) => {
         }, 201)
 
     } catch (error) {
-        console.error('Order submission error:', error)
+        console.error('[submit-order] Order submission error:',
+            error instanceof Error ? error.message : String(error)
+        )
 
         return respond({
             error: 'Something went wrong while submitting your order.'
